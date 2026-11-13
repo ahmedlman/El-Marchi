@@ -1,0 +1,31 @@
+{
+  "@@locale": "fr",
+  "appName": "El Marchi",
+  "home": "Accueil",
+  "products": "Produits",
+  "cart": "Panier",
+  "orders": "Mes commandes",
+  "account": "Compte",
+  "addToCart": "Ajouter au panier",
+  "checkout": "Commander",
+  "confirmOrder": "Confirmer la commande",
+  "language": "Langue",
+  "welcome": "Bienvenue",
+  "vegetables": "Légumes",
+  "fruits": "Fruits",
+  "food": "Épicerie",
+  "all": "Tout",
+  "noProducts": "Aucun produit disponible",
+  "retry": "Réessayer",
+  "tagline": "Votre marché à portée de main",
+  "tunis": "Tunis",
+  "searchHint": "Que souhaitez-vous acheter aujourd'hui ?",
+  "addedToCart": "{productName} ajouté au panier",
+"@addedToCart": {
+  "placeholders": {
+    "productName": {
+      "type": "String"
+    }
+  }
+}
+}

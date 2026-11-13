@@ -1,0 +1,37 @@
+import logging
+
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+logger = logging.getLogger(__name__)
+
+
+class Settings(BaseSettings):
+    app_name: str = "El Marchi API"
+
+    database_url: str
+
+    jwt_secret: str
+    jwt_algorithm: str = "HS256"
+    access_token_minutes: int = 1440
+
+    # In .env use JSON:  CORS_ORIGINS=["http://localhost:3000"]
+    cors_origins: list[str] = []
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        extra="ignore",
+    )
+
+    @field_validator("jwt_secret")
+    @classmethod
+    def warn_weak_secret(cls, value: str) -> str:
+        if len(value) < 32:
+            logger.warning(
+                "JWT_SECRET is shorter than 32 characters. Generate a strong one: "
+                "python -c \"import secrets; print(secrets.token_urlsafe(48))\""
+            )
+        return value
+
+
+settings = Settings()

@@ -1,0 +1,79 @@
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.security import OAuth2PasswordRequestForm
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_current_user
+from app.core.security import (
+    DUMMY_HASH,
+    create_access_token,
+    hash_password,
+    verify_password,
+)
+from app.db.session import get_db
+from app.models.user import User, UserRole
+from app.schemas.user import RegisterIn, TokenOut, UserOut
+
+router = APIRouter()
+
+
+@router.post("/register", response_model=UserOut, status_code=201)
+def register(payload: RegisterIn, db: Session = Depends(get_db)):
+    # payload.email is already lower-cased by the schema.
+    if db.query(User).filter(func.lower(User.email) == payload.email).first():
+        raise HTTPException(status_code=409, detail="Email already registered")
+
+    if payload.phone and db.query(User).filter(User.phone == payload.phone).first():
+        raise HTTPException(status_code=409, detail="Phone already registered")
+
+    user = User(
+        full_name=payload.full_name,
+        email=payload.email,
+        phone=payload.phone,
+        password_hash=hash_password(payload.password),
+        role=UserRole.CLIENT,
+        preferred_language=payload.preferred_language,
+    )
+
+    try:
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409, detail="Email or phone already registered"
+        )
+
+    return user
+
+
+@router.post("/login", response_model=TokenOut)
+def login(
+    form: OAuth2PasswordRequestForm = Depends(),
+    db: Session = Depends(get_db),
+):
+    email = form.username.strip().lower()
+    user = db.query(User).filter(func.lower(User.email) == email).first()
+
+    # Always run one bcrypt check so response time doesn't reveal valid emails.
+    password_ok = verify_password(
+        form.password, user.password_hash if user else DUMMY_HASH
+    )
+
+    if not user or not password_ok:
+        raise HTTPException(status_code=401, detail="Incorrect email or password")
+
+    if not user.is_active:
+        raise HTTPException(status_code=403, detail="Account is disabled")
+
+    return {
+        "access_token": create_access_token(str(user.id)),
+        "token_type": "bearer",
+    }
+
+
+@router.get("/me", response_model=UserOut)
+def me(current_user: User = Depends(get_current_user)):
+    return current_user

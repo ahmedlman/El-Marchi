@@ -1,0 +1,28 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.neon
+node_modules/
+# Database backups
+*.dump
+*.sql
+*.backup
+
+# Python environments
+venv/
+env/
+
+# Python cache
+.mypy_cache/
+.ruff_cache/
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+
+# IDE
+.idea/

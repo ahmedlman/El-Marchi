@@ -1,0 +1,31 @@
+{
+  "@@locale": "tn",
+  "appName": "المارشي",
+  "home": "الرئيسية",
+  "products": "السلعة",
+  "cart": "القفة",
+  "orders": "طلبياتي",
+  "account": "حسابي",
+  "addToCart": "زيد للقفة",
+  "checkout": "كمّل الطلبية",
+  "confirmOrder": "أكّد الطلبية",
+  "language": "اللغة",
+  "welcome": "مرحبا بيك",
+  "vegetables": "خضرة",
+  "fruits": "غلال",
+  "food": "مواد غذائية",
+  "all": "الكل",
+  "noProducts": "ما فماش سلعة توّة",
+  "retry": "عاود حاول",
+  "tagline": "السوق بين يديك",
+  "tunis": "تونس",
+  "searchHint": "شنوة تحب تشري اليوم؟",
+  "addedToCart": "زدنا {productName} للقفة",
+"@addedToCart": {
+  "placeholders": {
+    "productName": {
+      "type": "String"
+    }
+  }
+}
+}

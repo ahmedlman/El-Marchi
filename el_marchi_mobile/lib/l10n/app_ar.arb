@@ -1,0 +1,31 @@
+{
+  "@@locale": "ar",
+  "appName": "المارشي",
+  "home": "الرئيسية",
+  "products": "المنتجات",
+  "cart": "السلة",
+  "orders": "طلباتي",
+  "account": "حسابي",
+  "addToCart": "أضف إلى السلة",
+  "checkout": "إتمام الطلب",
+  "confirmOrder": "تأكيد الطلب",
+  "language": "اللغة",
+  "welcome": "مرحباً بك",
+  "vegetables": "الخضروات",
+  "fruits": "الفواكه",
+  "food": "المواد الغذائية",
+  "all": "الكل",
+  "noProducts": "لا توجد منتجات حالياً",
+  "retry": "إعادة المحاولة",
+  "tagline": "سوقك بين يديك",
+  "tunis": "تونس",
+  "searchHint": "ماذا تريد أن تشتري اليوم؟",
+  "addedToCart": "تمت إضافة {productName} إلى السلة",
+"@addedToCart": {
+  "placeholders": {
+    "productName": {
+      "type": "String"
+    }
+  }
+}
+}
