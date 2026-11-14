@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "154029537115",
+    "project_id": "el-marchi-a182c",
+    "storage_bucket": "el-marchi-a182c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:154029537115:android:ba094607e659aafe998c7e",
+        "android_client_info": {
+          "package_name": "tn.elmarchi.el_marchi_mobile"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "154029537115-v6ucl2bp7rqv6o88uiv2hu9fsoamjqf7.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "tn.elmarchi.el_marchi_mobile",
+            "certificate_hash": "8fda7824c57567b0429adca02ba1b6643e3c0125"
+          }
+        },
+        {
+          "client_id": "154029537115-a1jssl3c1vlq9tu4o4iufg353nnsomed.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA0ww74sU6uFSsSIJyAfFeWM5IIvkG77qo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "154029537115-a1jssl3c1vlq9tu4o4iufg353nnsomed.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "154029537115-oo0ip984gqg30k3mm5oh9m841634amkn.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "tn.elmarchi.elMarchiMobile"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

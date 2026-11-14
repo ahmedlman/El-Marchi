@@ -3,7 +3,10 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+import secrets
 
+from firebase_admin import auth as firebase_auth
+from firebase_admin.exceptions import FirebaseError
 from app.api.deps import get_current_user
 from app.core.security import (
     DUMMY_HASH,
@@ -13,7 +16,12 @@ from app.core.security import (
 )
 from app.db.session import get_db
 from app.models.user import User, UserRole
-from app.schemas.user import RegisterIn, TokenOut, UserOut
+from app.schemas.user import (
+    FirebaseLoginIn,
+    RegisterIn,
+    TokenOut,
+    UserOut,
+)
 
 router = APIRouter()
 
@@ -73,6 +81,94 @@ def login(
         "token_type": "bearer",
     }
 
+@router.post("/firebase", response_model=TokenOut)
+def firebase_login(
+    payload: FirebaseLoginIn,
+    db: Session = Depends(get_db),
+):
+    try:
+        decoded_token = firebase_auth.verify_id_token(
+            payload.id_token,
+            check_revoked=True,
+        )
+    except (ValueError, FirebaseError):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired Firebase token",
+        )
+
+    # Accept Google sign-in only.
+    firebase_claims = decoded_token.get("firebase", {})
+    if firebase_claims.get("sign_in_provider") != "google.com":
+        raise HTTPException(status_code=401, detail="Google sign-in required")
+
+    if not decoded_token.get("email_verified"):
+        raise HTTPException(status_code=403, detail="Email is not verified")
+
+    firebase_uid = decoded_token.get("uid")
+    email = decoded_token.get("email")
+
+    if not firebase_uid or not email:
+        raise HTTPException(status_code=401, detail="Incomplete Firebase account")
+
+    email = email.strip().lower()
+
+    # First, look up the Firebase UID.
+    user = db.query(User).filter(
+        User.firebase_uid == firebase_uid
+    ).first()
+
+    if user:
+        if not user.is_active:
+            raise HTTPException(status_code=403, detail="Account is disabled")
+
+    else:
+        # Link an existing account only when its email matches
+        # the verified Google email. Preserve its existing role.
+        user = db.query(User).filter(
+            func.lower(User.email) == email
+        ).first()
+
+        if user:
+            if not user.is_active:
+                raise HTTPException(status_code=403, detail="Account is disabled")
+
+            if user.firebase_uid and user.firebase_uid != firebase_uid:
+                raise HTTPException(
+                    status_code=409,
+                    detail="This account is linked to another Google account",
+                )
+
+            user.firebase_uid = firebase_uid
+
+        else:
+            full_name = (decoded_token.get("name") or "Google User").strip()
+            full_name = full_name[:120]
+
+            user = User(
+                full_name=full_name,
+                email=email,
+                firebase_uid=firebase_uid,
+                password_hash=hash_password(secrets.token_urlsafe(32)),
+                role=UserRole.CLIENT,
+                preferred_language="ar",
+            )
+            db.add(user)
+
+        try:
+            db.commit()
+            db.refresh(user)
+        except IntegrityError:
+            db.rollback()
+            raise HTTPException(
+                status_code=409,
+                detail="Account already exists or is linked",
+            )
+
+    return {
+        "access_token": create_access_token(str(user.id)),
+        "token_type": "bearer",
+    }
 
 @router.get("/me", response_model=UserOut)
 def me(current_user: User = Depends(get_current_user)):

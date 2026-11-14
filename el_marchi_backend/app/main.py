@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from app.core.firebase import initialize_firebase
 
 import app.models  # noqa: F401  (registers every table on Base.metadata)
 from app.api.v1.api import api_router
@@ -15,8 +16,7 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Development bootstrap only. Use Alembic migrations in production.
-    # Base.metadata.create_all(bind=engine)
+    initialize_firebase()
     yield
 
 

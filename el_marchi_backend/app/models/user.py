@@ -33,6 +33,11 @@ class User(Base):
         index=True,
         nullable=False,
     )
+    firebase_uid: Mapped[str] = mapped_column(
+        String(128),
+        unique=True,
+        nullable=True,
+    )
 
     phone: Mapped[str | None] = mapped_column(
         String(30),

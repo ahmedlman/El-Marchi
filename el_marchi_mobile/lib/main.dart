@@ -1,10 +1,19 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:firebase_core/firebase_core.dart';
 
+import 'firebase_options.dart';
 import 'screens/home_page.dart';
 import 'theme/app_theme.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
   runApp(const ElMarchiApp());
 }
 
@@ -17,13 +26,11 @@ class ElMarchiApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'El Marchi',
       theme: buildAppTheme(),
-
-      // Only locales Flutter's built-in Material/Cupertino widgets support.
-      // Do NOT list 'tn' here: it has no MaterialLocalizations, which breaks
-      // RefreshIndicator, NavigationBar, TextField, SnackBar, etc.
-      // The Arabic/French/Tunisian wording is handled inside the app by the
-      // isArabic toggle, not by Flutter's locale system.
-      supportedLocales: const [Locale('ar'), Locale('fr'), Locale('en')],
+      supportedLocales: const [
+        Locale('ar'),
+        Locale('fr'),
+        Locale('en'),
+      ],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
@@ -33,9 +40,8 @@ class ElMarchiApp extends StatelessWidget {
         for (final l in supported) {
           if (l.languageCode == locale?.languageCode) return l;
         }
-        return const Locale('ar'); // tn and anything unknown -> Arabic
+        return const Locale('ar');
       },
-
       home: const HomePage(),
     );
   }
