@@ -19,6 +19,11 @@ def initialize_firebase() -> None:
 
     encoded_key = settings.firebase_service_account_json_base64
 
+    logger.info(
+        "Firebase service account env loaded: %s",
+        bool(encoded_key),
+    )
+
     if not encoded_key:
         logger.warning("Firebase Admin is not configured.")
         return
