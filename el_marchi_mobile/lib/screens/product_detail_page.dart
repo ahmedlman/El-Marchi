@@ -196,7 +196,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   onPressed: () => Navigator.pop(context),
                   icon: const Icon(Icons.arrow_back),
                   style: IconButton.styleFrom(
-                    backgroundColor: const Color(0xB316281F),
+                    backgroundColor: const Color(0xB3FFFDF8),
                     foregroundColor: AppColors.text,
                   ),
                 ),

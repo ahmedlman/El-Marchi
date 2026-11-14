@@ -16,8 +16,11 @@ from app.core.security import (
 )
 from app.db.session import get_db
 from app.models.user import User, UserRole
+from app.core.config import settings
 from app.schemas.user import (
+    DeleteAccountIn,
     FirebaseLoginIn,
+    UserUpdateIn,
     RegisterIn,
     TokenOut,
     UserOut,
@@ -35,12 +38,20 @@ def register(payload: RegisterIn, db: Session = Depends(get_db)):
     if payload.phone and db.query(User).filter(User.phone == payload.phone).first():
         raise HTTPException(status_code=409, detail="Phone already registered")
 
+    role = UserRole(payload.role)
+    if role == UserRole.ADMIN:
+        invite = settings.admin_invite_code
+        if not invite or not payload.admin_invite_code or not secrets.compare_digest(
+            payload.admin_invite_code, invite
+        ):
+            raise HTTPException(status_code=403, detail="Invalid admin invite code")
+
     user = User(
         full_name=payload.full_name,
         email=payload.email,
         phone=payload.phone,
         password_hash=hash_password(payload.password),
-        role=UserRole.CLIENT,
+        role=role,
         preferred_language=payload.preferred_language,
     )
 
@@ -173,3 +184,68 @@ def firebase_login(
 @router.get("/me", response_model=UserOut)
 def me(current_user: User = Depends(get_current_user)):
     return current_user
+
+
+
+@router.patch("/me", response_model=UserOut)
+def update_me(
+    payload: UserUpdateIn,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    data = payload.model_dump(exclude_unset=True)
+
+    if "phone" in data and data["phone"] and data["phone"] != current_user.phone:
+        taken = db.query(User).filter(
+            User.phone == data["phone"], User.id != current_user.id
+        ).first()
+        if taken:
+            raise HTTPException(status_code=409, detail="Phone already registered")
+
+    if data.get("new_password"):
+        if not data.get("current_password") or not verify_password(
+            data["current_password"], current_user.password_hash
+        ):
+            raise HTTPException(status_code=403, detail="Current password is incorrect")
+        current_user.password_hash = hash_password(data["new_password"])
+
+    for field in ("full_name", "phone", "preferred_language"):
+        if field in data and (data[field] is not None or field == "phone"):
+            setattr(current_user, field, data[field])
+
+    try:
+        db.commit()
+        db.refresh(current_user)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Phone already registered")
+    return current_user
+
+
+@router.delete("/me", status_code=204)
+def delete_me(
+    payload: DeleteAccountIn,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Delete the account.
+
+    Orders/products reference users.id, so the row is anonymized and
+    deactivated instead of removed: personal data is erased, history stays valid.
+    """
+    if current_user.role == UserRole.SUPER_ADMIN:
+        raise HTTPException(status_code=403, detail="Super admin cannot be deleted here")
+
+    if not current_user.firebase_uid:
+        if not payload.password or not verify_password(
+            payload.password, current_user.password_hash
+        ):
+            raise HTTPException(status_code=403, detail="Password is incorrect")
+
+    current_user.full_name = "Deleted user"
+    current_user.email = f"deleted_{current_user.id}@deleted.invalid"
+    current_user.phone = None
+    current_user.firebase_uid = None
+    current_user.password_hash = hash_password(secrets.token_urlsafe(32))
+    current_user.is_active = False
+    db.commit()

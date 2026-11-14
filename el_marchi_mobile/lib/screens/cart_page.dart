@@ -246,7 +246,7 @@ class CartPage extends StatelessWidget {
                   'الحد الأدنى للطلبية: 10.100 د',
                   'Minimum de commande : 10.100 DT',
                 ),
-                style: const TextStyle(color: Color(0xFFE0735F)),
+                style: const TextStyle(color: Color(0xFFD64545)),
               ),
             ),
           const SizedBox(height: 10),

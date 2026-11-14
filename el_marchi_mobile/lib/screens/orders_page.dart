@@ -66,15 +66,15 @@ class _OrdersPageState extends State<OrdersPage> {
   (Color, Color) statusColors(String s) {
     switch (s) {
       case 'PENDING':
-        return (const Color(0xFF5A4616), const Color(0xFFF6D27A));
+        return (const Color(0xFFFBE9BF), const Color(0xFF8A5A00));
       case 'ACCEPTED':
       case 'PREPARING':
-        return (const Color(0xFF1F4A3D), const Color(0xFF9FE0C0));
+        return (const Color(0xFFE3F3EA), const Color(0xFF1F7A4D));
       case 'COMPLETED':
-        return (const Color(0xFF2F5A2A), const Color(0xFFB5EE9C));
+        return (const Color(0xFFDDF1E4), const Color(0xFF14663C));
       case 'REJECTED':
       case 'CANCELLED':
-        return (const Color(0xFF5A2A22), const Color(0xFFF2A99A));
+        return (const Color(0xFFFBE4E4), const Color(0xFFB3261E));
       default:
         return (AppColors.card2, AppColors.text);
     }
@@ -364,7 +364,7 @@ class _OrderCardState extends State<_OrderCard> {
                 children: [
                   Text(
                     error!,
-                    style: const TextStyle(color: Color(0xFFE0735F)),
+                    style: const TextStyle(color: Color(0xFFD64545)),
                   ),
                   TextButton(
                     onPressed: _load,

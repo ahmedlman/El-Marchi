@@ -3,16 +3,16 @@ import 'package:flutter/material.dart';
 import '../models/product.dart';
 
 class AppColors {
-  static const bg = Color(0xFF16281F);
-  static const card = Color(0xFF24382D);
-  static const card2 = Color(0xFF2B4235);
-  static const line = Color(0xFF3D5A4A);
-  static const text = Color(0xFFF3EAD6);
-  static const mute = Color(0xFFB9C4B0);
-  static const amber = Color(0xFFE89F1F);
-  static const leaf = Color(0xFF8FC07A);
-  static const ink = Color(0xFF1B1608);
-  static const gold = Color(0xFFD8C58A);
+  static const bg = Color(0xFFFFFDF8);
+  static const card = Color(0xFFFFFFFF);
+  static const card2 = Color(0xFFF6F1E7);
+  static const line = Color(0xFFEDE7D8);
+  static const text = Color(0xFF1F1D18);
+  static const mute = Color(0xFF7A756A);
+  static const amber = Color(0xFFF5B82E);
+  static const leaf = Color(0xFF1F7A4D);
+  static const ink = Color(0xFF1F1D18);
+  static const gold = Color(0xFFB7791F);
 }
 
 /// Display helper only: "350 kg", "1.2 t".
@@ -61,7 +61,7 @@ class ProductArt extends StatelessWidget {
 }
 
 ThemeData buildAppTheme() {
-  const scheme = ColorScheme.dark(
+  const scheme = ColorScheme.light(
     primary: AppColors.amber,
     onPrimary: AppColors.ink,
     secondary: AppColors.leaf,
@@ -69,12 +69,12 @@ ThemeData buildAppTheme() {
     onSurface: AppColors.text,
     surfaceContainerHighest: AppColors.card2,
     outline: AppColors.line,
-    error: Color(0xFFE0735F),
+    error: Color(0xFFD64545),
   );
 
   return ThemeData(
     useMaterial3: true,
-    brightness: Brightness.dark,
+    brightness: Brightness.light,
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.bg,
     fontFamily: 'Roboto',

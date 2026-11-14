@@ -1,4 +1,5 @@
 import re
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
@@ -25,6 +26,10 @@ class RegisterIn(BaseModel):
     phone: str | None = Field(default=None, max_length=30)
     password: str = Field(min_length=8, max_length=72)
     preferred_language: str = "ar"
+    # Role chosen on the register screen. SUPER_ADMIN can never be self-assigned.
+    role: Literal["CLIENT", "WHOLESALER", "ADMIN"] = "CLIENT"
+    # Only needed when role == "ADMIN".
+    admin_invite_code: str | None = None
 
     @field_validator("full_name")
     @classmethod
@@ -76,3 +81,44 @@ class FirebaseLoginIn(BaseModel):
 class TokenOut(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+
+class UserUpdateIn(BaseModel):
+    """All fields optional: send only what changes."""
+
+    full_name: str | None = Field(default=None, min_length=2, max_length=120)
+    phone: str | None = Field(default=None, max_length=30)
+    preferred_language: str | None = None
+    # Changing the password requires the current one.
+    current_password: str | None = None
+    new_password: str | None = Field(default=None, min_length=8, max_length=72)
+
+    @field_validator("full_name")
+    @classmethod
+    def strip_name(cls, value: str | None) -> str | None:
+        return value.strip() if value else value
+
+    @field_validator("phone")
+    @classmethod
+    def validate_phone(cls, value: str | None) -> str | None:
+        return normalize_phone(value)
+
+    @field_validator("preferred_language")
+    @classmethod
+    def validate_language(cls, value: str | None) -> str | None:
+        if value is not None and value not in ("ar", "fr"):
+            raise ValueError("Language must be ar or fr")
+        return value
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_new_password_bytes(cls, value: str | None) -> str | None:
+        if value is not None and len(value.encode("utf-8")) > 72:
+            raise ValueError("Password is too long (max 72 bytes)")
+        return value
+
+
+class DeleteAccountIn(BaseModel):
+    # Required for email/password accounts; Google-only accounts may omit it.
+    password: str | None = None

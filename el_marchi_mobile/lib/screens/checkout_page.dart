@@ -203,7 +203,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
           style: const TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 13,
-            color: Color(0xFFF3EAD6),
+            color: Color(0xFF1F1D18),
           ),
         ),
         const SizedBox(height: 8),
@@ -219,15 +219,15 @@ class _CheckoutPageState extends State<CheckoutPage> {
           decoration: InputDecoration(
             hintText: hint,
             filled: true,
-            fillColor: const Color(0xFF24382D),
+            fillColor: const Color(0xFFFFFFFF),
             contentPadding: const EdgeInsets.all(15),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: Color(0xFF3D5A4A)),
+              borderSide: const BorderSide(color: Color(0xFFEDE7D8)),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: Color(0xFF3D5A4A)),
+              borderSide: const BorderSide(color: Color(0xFFEDE7D8)),
             ),
           ),
         ),
@@ -337,7 +337,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
           return AlertDialog(
             icon: const Icon(
               Icons.check_circle,
-              color: Color(0xFFE89F1F),
+              color: Color(0xFFF5B82E),
               size: 55,
             ),
             title: Text(
@@ -392,14 +392,14 @@ class _CheckoutPageState extends State<CheckoutPage> {
     return Directionality(
       textDirection: ar ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF7F9F5),
+        backgroundColor: const Color(0xFFFFFDF8),
         appBar: AppBar(
           title: Text(
             t('تأكيد الطلب', 'Finaliser la commande'),
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
-          backgroundColor: const Color(0xFF16281F),
-          foregroundColor: const Color(0xFFE89F1F),
+          backgroundColor: const Color(0xFFFFFDF8),
+          foregroundColor: const Color(0xFF1F1D18),
           elevation: 0,
         ),
         body: Form(
@@ -423,7 +423,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   margin: const EdgeInsets.only(bottom: 20),
                   padding: const EdgeInsets.all(15),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF4A2A24),
+                    color: const Color(0xFFFBE4E4),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Column(
@@ -457,7 +457,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   margin: const EdgeInsets.only(bottom: 20),
                   padding: const EdgeInsets.all(15),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF2B4235),
+                    color: const Color(0xFFF6F1E7),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Column(
@@ -467,7 +467,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                         children: [
                           const Icon(
                             Icons.account_circle,
-                            color: Color(0xFFE89F1F),
+                            color: Color(0xFFF5B82E),
                           ),
                           const SizedBox(width: 8),
                           Text(
@@ -536,7 +536,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 margin: const EdgeInsets.only(bottom: 20),
                 padding: const EdgeInsets.all(15),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF2B4235),
+                  color: const Color(0xFFF6F1E7),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Column(
@@ -546,7 +546,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                       children: [
                         const Icon(
                           Icons.location_on,
-                          color: Color(0xFFE89F1F),
+                          color: Color(0xFFF5B82E),
                           size: 25,
                         ),
                         const SizedBox(width: 8),
@@ -571,7 +571,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                                 height: 18,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: Color(0xFF1B1608),
+                                  color: Color(0xFF1F1D18),
                                 ),
                               )
                             : const Icon(Icons.my_location),
@@ -581,8 +581,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
                               : t('تحديد موقعي', 'Détecter ma position'),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFE89F1F),
-                          foregroundColor: Color(0xFF1B1608),
+                          backgroundColor: const Color(0xFFF5B82E),
+                          foregroundColor: Color(0xFF1F1D18),
                         ),
                       ),
                     ),
@@ -623,7 +623,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 initialValue: deliverySlot,
                 decoration: InputDecoration(
                   filled: true,
-                  fillColor: const Color(0xFF24382D),
+                  fillColor: const Color(0xFFFFFFFF),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -665,14 +665,14 @@ class _CheckoutPageState extends State<CheckoutPage> {
               Container(
                 padding: const EdgeInsets.all(17),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF2B4235),
+                  color: const Color(0xFFF6F1E7),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Row(
                   children: [
                     const Icon(
                       Icons.payments_outlined,
-                      color: Color(0xFFE89F1F),
+                      color: Color(0xFFF5B82E),
                       size: 30,
                     ),
                     const SizedBox(width: 12),
@@ -694,7 +694,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                         ],
                       ),
                     ),
-                    const Icon(Icons.check_circle, color: Color(0xFFE89F1F)),
+                    const Icon(Icons.check_circle, color: Color(0xFFF5B82E)),
                   ],
                 ),
               ),
@@ -705,7 +705,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
               Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF24382D),
+                  color: const Color(0xFFFFFFFF),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Column(
@@ -731,7 +731,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                           style: const TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w900,
-                            color: Color(0xFFE89F1F),
+                            color: Color(0xFFF5B82E),
                           ),
                         ),
                       ],
@@ -749,8 +749,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
                       ? null
                       : submitOrder,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFE89F1F),
-                    foregroundColor: Color(0xFF1B1608),
+                    backgroundColor: const Color(0xFFF5B82E),
+                    foregroundColor: Color(0xFF1F1D18),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(15),
                     ),

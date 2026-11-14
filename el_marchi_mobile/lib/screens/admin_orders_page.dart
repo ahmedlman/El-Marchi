@@ -55,7 +55,7 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
     if (isLoading) {
       return const Scaffold(
         body: Center(
-          child: CircularProgressIndicator(color: Color(0xFFE89F1F)),
+          child: CircularProgressIndicator(color: Color(0xFFF5B82E)),
         ),
       );
     }
@@ -90,8 +90,8 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Gestion des commandes'),
-        backgroundColor: const Color(0xFFE89F1F),
-        foregroundColor: Color(0xFF1B1608),
+        backgroundColor: const Color(0xFFF5B82E),
+        foregroundColor: Color(0xFF1F1D18),
       ),
       body: const Center(
         child: Text(

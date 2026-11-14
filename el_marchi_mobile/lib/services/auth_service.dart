@@ -10,13 +10,15 @@ class AuthService {
 
   static const String _tokenKey = 'access_token';
 
-  // REGISTER: إنشاء حساب CLIENT
+  // REGISTER: CLIENT / WHOLESALER / ADMIN (admin needs an invite code)
   static Future<Map<String, dynamic>> register({
     required String fullName,
     required String email,
     String? phone,
     required String password,
     String language = 'ar',
+    String role = 'CLIENT', // CLIENT | WHOLESALER | ADMIN
+    String? adminCode,
   }) async {
     final response = await http.post(
       Uri.parse('${ApiConfig.baseUrl}/auth/register'),
@@ -30,6 +32,8 @@ class AuthService {
         'phone': phone,
         'password': password,
         'preferred_language': language,
+        'role': role,
+        if (role == 'ADMIN') 'admin_invite_code': adminCode,
       }),
     );
 
@@ -89,6 +93,64 @@ class AuthService {
     }
 
     throw Exception(_getError(data));
+  }
+
+  // UPDATE MY PROFILE (send only the fields that changed)
+  static Future<Map<String, dynamic>> updateMe(
+    Map<String, dynamic> changes,
+  ) async {
+    final token = await _storage.read(key: _tokenKey);
+
+    if (token == null || token.isEmpty) {
+      throw Exception('No authentication token found');
+    }
+
+    final response = await http.patch(
+      Uri.parse('${ApiConfig.baseUrl}/auth/me'),
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode(changes),
+    );
+
+    final data = jsonDecode(response.body);
+
+    if (response.statusCode == 200) {
+      return Map<String, dynamic>.from(data);
+    }
+
+    throw Exception(_getError(data));
+  }
+
+  // DELETE MY ACCOUNT (personal data is erased, order history is kept)
+  static Future<void> deleteMe({String? password}) async {
+    final token = await _storage.read(key: _tokenKey);
+
+    if (token == null || token.isEmpty) {
+      throw Exception('No authentication token found');
+    }
+
+    final request = http.Request(
+      'DELETE',
+      Uri.parse('${ApiConfig.baseUrl}/auth/me'),
+    );
+    request.headers.addAll({
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer $token',
+    });
+    request.body = jsonEncode({'password': password});
+
+    final response = await http.Response.fromStream(await request.send());
+
+    if (response.statusCode == 204 || response.statusCode == 200) {
+      await _storage.delete(key: _tokenKey);
+      return;
+    }
+
+    throw Exception(_getError(jsonDecode(response.body)));
   }
 
   // CHECK IF LOGGED IN

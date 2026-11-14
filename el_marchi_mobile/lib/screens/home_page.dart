@@ -220,7 +220,7 @@ class _HomePageState extends State<HomePage> {
                   children: [
                     const Icon(
                       Icons.error_outline,
-                      color: Color(0xFFE0735F),
+                      color: Color(0xFFD64545),
                       size: 40,
                     ),
                     const SizedBox(height: 10),

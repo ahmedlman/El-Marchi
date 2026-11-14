@@ -11,7 +11,7 @@ class AdminDashboardPage extends StatefulWidget {
 }
 
 class _AdminDashboardPageState extends State<AdminDashboardPage> {
-  static const green = Color(0xFFE89F1F);
+  static const green = Color(0xFFF5B82E);
 
   bool isLoading = true;
   bool isAdmin = false;
@@ -88,7 +88,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       appBar: AppBar(
         title: const Text('Admin Dashboard'),
         backgroundColor: green,
-        foregroundColor: Color(0xFF1B1608),
+        foregroundColor: Color(0xFF1F1D18),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -254,7 +254,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       margin: const EdgeInsets.only(bottom: 10),
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: const Color(0xFF2B4235),
+          backgroundColor: const Color(0xFFF6F1E7),
           child: Icon(icon, color: green),
         ),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),

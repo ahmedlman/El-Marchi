@@ -17,7 +17,7 @@ class _WholesalerDashboardPageState extends State<WholesalerDashboardPage> {
   String? errorMessage;
   Map<String, dynamic>? currentUser;
 
-  static const green = Color(0xFFE89F1F);
+  static const green = Color(0xFFF5B82E);
 
   @override
   void initState() {
@@ -95,7 +95,7 @@ class _WholesalerDashboardPageState extends State<WholesalerDashboardPage> {
       appBar: AppBar(
         title: const Text('Espace Grossiste'),
         backgroundColor: green,
-        foregroundColor: Color(0xFF1B1608),
+        foregroundColor: Color(0xFF1F1D18),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -174,7 +174,7 @@ class _WholesalerDashboardPageState extends State<WholesalerDashboardPage> {
       child: ListTile(
         contentPadding: const EdgeInsets.all(15),
         leading: CircleAvatar(
-          backgroundColor: const Color(0xFF2B4235),
+          backgroundColor: const Color(0xFFF6F1E7),
           child: Icon(icon, color: green),
         ),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
