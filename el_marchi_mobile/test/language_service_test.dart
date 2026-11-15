@@ -43,6 +43,8 @@ void main() {
       expect(strings.signIn, isNotEmpty);
       expect(strings.deliveryInformation, isNotEmpty);
       expect(strings.locationSuccess, isNotEmpty);
+      expect(strings.openInMaps, isNotEmpty);
+      expect(strings.completedSales, isNotEmpty);
       expect(strings.statusCompleted, isNotEmpty);
     }
   });

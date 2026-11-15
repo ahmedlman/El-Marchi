@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import 'account_page.dart';
 import 'admin_orders_page.dart';
+import 'wholesaler_stats_page.dart';
 import 'wholesaler_products_page.dart';
 import 'wholesaler_orders_page.dart';
 import '../services/auth_service.dart';
@@ -33,10 +34,7 @@ List<NavItem> navItemsForRole(String role, {AppLocalizations? localizations}) {
         NavItem(
           localizations?.statistics ?? 'Statistiques',
           Icons.bar_chart,
-          _ComingSoonPage(
-            title: localizations?.statistics ?? 'Statistiques',
-            message: localizations?.comingSoon ?? 'À développer',
-          ),
+          const WholesalerStatsPage(),
         ),
         NavItem(
           localizations?.myProfile ?? 'Mon profil',

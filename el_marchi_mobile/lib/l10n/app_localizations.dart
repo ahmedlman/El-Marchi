@@ -1310,6 +1310,42 @@ abstract class AppLocalizations {
   /// **'Order management'**
   String get adminOrdersTitle;
 
+  /// No description provided for @openInMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Maps'**
+  String get openInMaps;
+
+  /// No description provided for @mapsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open a maps app.'**
+  String get mapsUnavailable;
+
+  /// No description provided for @totalOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Total orders'**
+  String get totalOrders;
+
+  /// No description provided for @completedSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed order value'**
+  String get completedSales;
+
+  /// No description provided for @ordersByStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders by status'**
+  String get ordersByStatus;
+
+  /// No description provided for @noStatsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no orders to show statistics yet.'**
+  String get noStatsYet;
+
   /// No description provided for @featureComingSoon.
   ///
   /// In en, this message translates to:

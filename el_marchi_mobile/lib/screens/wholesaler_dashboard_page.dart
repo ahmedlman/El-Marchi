@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../services/auth_service.dart';
 import 'wholesaler_products_page.dart';
+import 'wholesaler_stats_page.dart';
 
 class WholesalerDashboardPage extends StatefulWidget {
   const WholesalerDashboardPage({super.key});
@@ -120,20 +121,19 @@ class _WholesalerDashboardPageState extends State<WholesalerDashboardPage> {
 
             const SizedBox(height: 25),
 
-           dashboardCard(
-  icon: Icons.inventory_2_outlined,
-  title: strings.myProducts,
-  subtitle: strings.addAndManageProducts,
-  onTap: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const WholesalerProductsPage(),
-      ),
-    );
-  },
-),
-
+            dashboardCard(
+              icon: Icons.inventory_2_outlined,
+              title: strings.myProducts,
+              subtitle: strings.addAndManageProducts,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const WholesalerProductsPage(),
+                  ),
+                );
+              },
+            ),
 
             dashboardCard(
               icon: Icons.shopping_bag_outlined,
@@ -149,7 +149,12 @@ class _WholesalerDashboardPageState extends State<WholesalerDashboardPage> {
               title: strings.statistics,
               subtitle: strings.followActivity,
               onTap: () {
-                // Statistics à connecter.
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const WholesalerStatsPage(),
+                  ),
+                );
               },
             ),
 

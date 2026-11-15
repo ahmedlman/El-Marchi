@@ -1,4 +1,9 @@
 double _n(dynamic v) => v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
+double? _optionalN(dynamic v) => v == null
+    ? null
+    : v is num
+    ? v.toDouble()
+    : double.tryParse('$v');
 
 class OrderItem {
   final String name, unit;
@@ -43,6 +48,7 @@ class Order {
   final String? orderNumber;
   final String? customerName, customerPhone;
   final String status, city, address, slot, note;
+  final double? deliveryLatitude, deliveryLongitude;
   final double total;
   final DateTime? createdAt;
   final List<OrderItem> items;
@@ -55,6 +61,8 @@ class Order {
     required this.status,
     required this.city,
     required this.address,
+    this.deliveryLatitude,
+    this.deliveryLongitude,
     required this.slot,
     required this.note,
     required this.total,
@@ -77,6 +85,8 @@ class Order {
       status: (j['status'] ?? 'PENDING').toString().toUpperCase(),
       city: (j['delivery_city'] ?? '').toString(),
       address: (j['delivery_address'] ?? '').toString(),
+      deliveryLatitude: _optionalN(j['delivery_latitude']),
+      deliveryLongitude: _optionalN(j['delivery_longitude']),
       slot: (j['delivery_slot'] ?? '').toString(),
       note: (j['note'] ?? '').toString(),
       total: _n(j['total_amount'] ?? j['total'] ?? sum),

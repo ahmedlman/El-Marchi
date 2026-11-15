@@ -621,6 +621,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminOrdersTitle => 'Order management';
 
   @override
+  String get openInMaps => 'Open in Maps';
+
+  @override
+  String get mapsUnavailable => 'Could not open a maps app.';
+
+  @override
+  String get totalOrders => 'Total orders';
+
+  @override
+  String get completedSales => 'Completed order value';
+
+  @override
+  String get ordersByStatus => 'Orders by status';
+
+  @override
+  String get noStatsYet => 'There are no orders to show statistics yet.';
+
+  @override
   String featureComingSoon(String feature) {
     return '$feature - Coming soon';
   }

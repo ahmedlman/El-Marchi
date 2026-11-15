@@ -1,4 +1,5 @@
 import 'package:el_marchi_mobile/models/order.dart';
+import 'package:el_marchi_mobile/models/wholesaler_statistics.dart';
 import 'package:el_marchi_mobile/services/orders_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -16,6 +17,46 @@ void main() {
 
     expect(order.customerName, 'Client Test');
     expect(order.customerPhone, '20123456');
+  });
+
+  test('order parser keeps delivery coordinates when available', () {
+    final order = Order.fromJson({
+      'id': 42,
+      'status': 'pending',
+      'delivery_latitude': 36.8065,
+      'delivery_longitude': '10.1815',
+      'items': [],
+    });
+
+    expect(order.deliveryLatitude, 36.8065);
+    expect(order.deliveryLongitude, 10.1815);
+  });
+
+  test('statistics count statuses and include completed sales only', () {
+    final stats = WholesalerStatistics.fromOrders([
+      Order.fromJson({
+        'id': 1,
+        'status': 'completed',
+        'total_amount': 20.5,
+        'items': [],
+      }),
+      Order.fromJson({
+        'id': 2,
+        'status': 'pending',
+        'total_amount': 12,
+        'items': [],
+      }),
+      Order.fromJson({
+        'id': 3,
+        'status': 'completed',
+        'total_amount': 7.25,
+        'items': [],
+      }),
+    ]);
+
+    expect(stats.totalOrders, 3);
+    expect(stats.completedSales, 27.75);
+    expect(stats.ordersByStatus, {'COMPLETED': 2, 'PENDING': 1});
   });
 
   test('order status actions match backend transitions', () {

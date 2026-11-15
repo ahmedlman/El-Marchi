@@ -621,6 +621,24 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adminOrdersTitle => 'إدارة الطلبات';
 
   @override
+  String get openInMaps => 'افتح في الخرائط';
+
+  @override
+  String get mapsUnavailable => 'تعذر فتح تطبيق الخرائط.';
+
+  @override
+  String get totalOrders => 'إجمالي الطلبات';
+
+  @override
+  String get completedSales => 'قيمة الطلبات المكتملة';
+
+  @override
+  String get ordersByStatus => 'الطلبات حسب الحالة';
+
+  @override
+  String get noStatsYet => 'لا توجد طلبات لعرض الإحصائيات حالياً.';
+
+  @override
   String featureComingSoon(String feature) {
     return '$feature - قريباً';
   }
@@ -1246,6 +1264,24 @@ class AppLocalizationsArTn extends AppLocalizationsAr {
 
   @override
   String get adminOrdersTitle => 'إدارة الطلبيات';
+
+  @override
+  String get openInMaps => 'حلّ في الخرائط';
+
+  @override
+  String get mapsUnavailable => 'ما نجّمش نحلّ تطبيق الخرائط.';
+
+  @override
+  String get totalOrders => 'عدد الطلبيات الكل';
+
+  @override
+  String get completedSales => 'قيمة الطلبيات اللي كملت';
+
+  @override
+  String get ordersByStatus => 'الطلبيات حسب الحالة';
+
+  @override
+  String get noStatsYet => 'ما فماش طلبيات باش تظهر الإحصائيات.';
 
   @override
   String featureComingSoon(String feature) {

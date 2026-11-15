@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/order.dart';
@@ -46,9 +48,7 @@ class _WholesalerOrdersPageState extends State<WholesalerOrdersPage> {
         _ordersFuture = OrdersService.getWholesalerOrders();
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(l10n.statusUpdated(_statusLabel(status.name))),
-        ),
+        SnackBar(content: Text(l10n.statusUpdated(_statusLabel(status.name)))),
       );
     } catch (error) {
       if (!mounted) return;
@@ -59,6 +59,58 @@ class _WholesalerOrdersPageState extends State<WholesalerOrdersPage> {
           content: Text(error.toString().replaceFirst('Exception: ', '')),
         ),
       );
+    }
+  }
+
+  bool _hasDeliveryCoordinates(Order order) {
+    final latitude = order.deliveryLatitude;
+    final longitude = order.deliveryLongitude;
+    return latitude != null &&
+        longitude != null &&
+        latitude >= -90 &&
+        latitude <= 90 &&
+        longitude >= -180 &&
+        longitude <= 180;
+  }
+
+  Future<void> _openMaps(Order order) async {
+    final latitude = order.deliveryLatitude!;
+    final longitude = order.deliveryLongitude!;
+    final destination = '$latitude,$longitude';
+    final primaryUri = switch (Theme.of(context).platform) {
+      TargetPlatform.iOS => Uri.https('maps.apple.com', '/', {
+        'daddr': destination,
+      }),
+      _ => Uri(
+        scheme: 'geo',
+        path: destination,
+        queryParameters: {'q': destination},
+      ),
+    };
+    final fallbackUri = Uri.https('www.google.com', '/maps/dir/', {
+      'api': '1',
+      'destination': destination,
+    });
+
+    try {
+      var opened = await launchUrl(
+        primaryUri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!opened) {
+        opened = await launchUrl(
+          fallbackUri,
+          mode: LaunchMode.externalApplication,
+        );
+      }
+      if (!opened && mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.mapsUnavailable)));
+      }
+    } on PlatformException {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.mapsUnavailable)));
     }
   }
 
@@ -198,6 +250,15 @@ class _WholesalerOrdersPageState extends State<WholesalerOrdersPage> {
               Icons.location_on_outlined,
               address.isEmpty ? l10n.addressNotProvided : address,
             ),
+            if (_hasDeliveryCoordinates(order))
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: () => _openMaps(order),
+                  icon: const Icon(Icons.map_outlined),
+                  label: Text(l10n.openInMaps),
+                ),
+              ),
             if (order.slot.isNotEmpty)
               _detailRow(Icons.schedule_outlined, order.slot),
             if (order.note.isNotEmpty)

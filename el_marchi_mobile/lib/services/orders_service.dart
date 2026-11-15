@@ -77,10 +77,18 @@ class OrdersService {
     return Order.fromJson(Map<String, dynamic>.from(jsonDecode(r.body)));
   }
 
-  static Future<List<Order>> getWholesalerOrders() async {
+  static Future<List<Order>> getWholesalerOrders({
+    int skip = 0,
+    int limit = 50,
+  }) async {
+    if (skip < 0 || limit < 1 || limit > 200) {
+      throw ArgumentError('Invalid order pagination');
+    }
+
     final r = await http
         .get(
-          Uri.parse('${ApiConfig.baseUrl}/orders/wholesaler'),
+          Uri.parse('${ApiConfig.baseUrl}/orders/wholesaler')
+              .replace(queryParameters: {'skip': '$skip', 'limit': '$limit'}),
           headers: await _headers(),
         )
         .timeout(const Duration(seconds: 20));
@@ -94,6 +102,19 @@ class OrdersService {
     return data
         .map((item) => Order.fromJson(Map<String, dynamic>.from(item)))
         .toList();
+  }
+
+  static Future<List<Order>> getAllWholesalerOrders() async {
+    const pageSize = 200;
+    final orders = <Order>[];
+    var skip = 0;
+
+    while (true) {
+      final page = await getWholesalerOrders(skip: skip, limit: pageSize);
+      orders.addAll(page);
+      if (page.length < pageSize) return orders;
+      skip += page.length;
+    }
   }
 
   static Future<Order> updateWholesalerOrderStatus(

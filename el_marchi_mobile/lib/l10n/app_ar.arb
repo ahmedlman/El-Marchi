@@ -223,6 +223,12 @@
   "clients": "الحرفاء",
   "clientManagement": "إدارة حسابات الحرفاء",
   "adminOrdersTitle": "إدارة الطلبات",
+  "openInMaps": "افتح في الخرائط",
+  "mapsUnavailable": "تعذر فتح تطبيق الخرائط.",
+  "totalOrders": "إجمالي الطلبات",
+  "completedSales": "قيمة الطلبات المكتملة",
+  "ordersByStatus": "الطلبات حسب الحالة",
+  "noStatsYet": "لا توجد طلبات لعرض الإحصائيات حالياً.",
   "featureComingSoon": "{feature} - قريباً",
   "@featureComingSoon": {
     "placeholders": {

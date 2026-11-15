@@ -224,6 +224,12 @@
   "clients": "Customers",
   "clientManagement": "Manage customer accounts",
   "adminOrdersTitle": "Order management",
+  "openInMaps": "Open in Maps",
+  "mapsUnavailable": "Could not open a maps app.",
+  "totalOrders": "Total orders",
+  "completedSales": "Completed order value",
+  "ordersByStatus": "Orders by status",
+  "noStatsYet": "There are no orders to show statistics yet.",
   "featureComingSoon": "{feature} - Coming soon",
   "@featureComingSoon": {
     "placeholders": {

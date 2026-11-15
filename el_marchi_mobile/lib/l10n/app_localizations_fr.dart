@@ -621,6 +621,24 @@ class AppLocalizationsFr extends AppLocalizations {
   String get adminOrdersTitle => 'Gestion des commandes';
 
   @override
+  String get openInMaps => 'Ouvrir dans Maps';
+
+  @override
+  String get mapsUnavailable => 'Impossible d’ouvrir une application de cartes.';
+
+  @override
+  String get totalOrders => 'Nombre total de commandes';
+
+  @override
+  String get completedSales => 'Montant des commandes terminées';
+
+  @override
+  String get ordersByStatus => 'Commandes par statut';
+
+  @override
+  String get noStatsYet => 'Aucune commande à afficher dans les statistiques.';
+
+  @override
   String featureComingSoon(String feature) {
     return '$feature - À développer';
   }

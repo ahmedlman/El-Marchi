@@ -223,6 +223,12 @@
   "clients": "Clients",
   "clientManagement": "Gestion des comptes clients",
   "adminOrdersTitle": "Gestion des commandes",
+  "openInMaps": "Ouvrir dans Maps",
+  "mapsUnavailable": "Impossible d’ouvrir une application de cartes.",
+  "totalOrders": "Nombre total de commandes",
+  "completedSales": "Montant des commandes terminées",
+  "ordersByStatus": "Commandes par statut",
+  "noStatsYet": "Aucune commande à afficher dans les statistiques.",
   "featureComingSoon": "{feature} - À développer",
   "@featureComingSoon": {
     "placeholders": {
