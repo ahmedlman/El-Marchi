@@ -112,7 +112,7 @@ ThemeData buildAppTheme() {
       behavior: SnackBarBehavior.floating,
       backgroundColor: AppColors.text,
       contentTextStyle: const TextStyle(
-        color: AppColors.ink,
+        color: Colors.white,
         fontWeight: FontWeight.w600,
       ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),

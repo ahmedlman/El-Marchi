@@ -8,6 +8,8 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>El Marchi Mobile</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>El Marchi utilise votre position pour localiser l’adresse de livraison de votre commande.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -50,6 +52,18 @@ class _CheckoutPageState extends State<CheckoutPage> {
   bool get ar => widget.isArabic;
 
   String t(String a, String f) => ar ? a : f;
+
+  void _showLocationMessage(String message, {bool failed = false}) {
+    if (!mounted) return;
+
+    if (failed) {
+      setState(() => currentPosition = null);
+    }
+
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
 
   @override
   void initState() {
@@ -116,13 +130,21 @@ class _CheckoutPageState extends State<CheckoutPage> {
   }
 
   Future<void> getCurrentLocation() async {
+    if (isGettingLocation) return;
     setState(() => isGettingLocation = true);
 
     try {
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
 
       if (!serviceEnabled) {
-        throw Exception('Location services are disabled');
+        _showLocationMessage(
+          t(
+            'فعّل خدمة الموقع في هاتفك ثم أعد المحاولة.',
+            'Activez la localisation de votre téléphone puis réessayez.',
+          ),
+          failed: true,
+        );
+        return;
       }
 
       LocationPermission permission = await Geolocator.checkPermission();
@@ -131,14 +153,33 @@ class _CheckoutPageState extends State<CheckoutPage> {
         permission = await Geolocator.requestPermission();
       }
 
-      if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
-        throw Exception('Location permission denied');
+      if (permission == LocationPermission.deniedForever) {
+        _showLocationMessage(
+          t(
+            'اسمح للتطبيق باستخدام موقعك من إعدادات التطبيق.',
+            'Autorisez la localisation dans les paramètres de l’application.',
+          ),
+          failed: true,
+        );
+        return;
       }
 
-      Position position = await Geolocator.getCurrentPosition(
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.unableToDetermine) {
+        _showLocationMessage(
+          t(
+            'اسمح بالوصول إلى موقعك لتحديد مكان التوصيل.',
+            'Autorisez l’accès à votre position pour la livraison.',
+          ),
+          failed: true,
+        );
+        return;
+      }
+
+      final position = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 20),
         ),
       );
 
@@ -148,27 +189,41 @@ class _CheckoutPageState extends State<CheckoutPage> {
         currentPosition = position;
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            t('تم تحديد موقعك بنجاح', 'Position détectée avec succès'),
-          ),
+      _showLocationMessage(
+        t('تم تحديد موقعك بنجاح', 'Position détectée avec succès'),
+      );
+    } on TimeoutException {
+      _showLocationMessage(
+        t(
+          'تعذر تحديد الموقع في الوقت المناسب. تحقق من GPS وأعد المحاولة.',
+          'Délai dépassé. Vérifiez le GPS et réessayez.',
         ),
+        failed: true,
+      );
+    } on LocationServiceDisabledException {
+      _showLocationMessage(
+        t(
+          'فعّل خدمة الموقع في هاتفك ثم أعد المحاولة.',
+          'Activez la localisation de votre téléphone puis réessayez.',
+        ),
+        failed: true,
+      );
+    } on PermissionDeniedException {
+      _showLocationMessage(
+        t(
+          'اسمح بالوصول إلى موقعك لتحديد مكان التوصيل.',
+          'Autorisez l’accès à votre position pour la livraison.',
+        ),
+        failed: true,
       );
     } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        currentPosition = null;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            t(
-              'تعذر تحديد الموقع. تحقق من GPS والصلاحيات.',
-              'Impossible de détecter votre position. Vérifiez le GPS et les permissions.',
-            ),
-          ),
+      debugPrint('Location detection failed: $e');
+      _showLocationMessage(
+        t(
+          'تعذر تحديد الموقع. تحقق من GPS والصلاحيات.',
+          'Impossible de détecter votre position. Vérifiez le GPS et les permissions.',
         ),
+        failed: true,
       );
     } finally {
       if (mounted) {
