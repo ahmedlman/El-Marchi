@@ -6,10 +6,38 @@ import '../api_config.dart';
 import '../models/order.dart';
 import 'auth_service.dart';
 
-/// Read-only. Uses your existing routes:
-///   GET /orders/mine   -> list of OrderOut (no items)
-///   GET /orders/{id}   -> OrderDetailOut (with items)
-/// Does NOT modify ApiService or the backend.
+enum WholesalerOrderStatus {
+  accepted,
+  rejected,
+  preparing,
+  completed,
+  cancelled,
+}
+
+List<WholesalerOrderStatus> availableOrderStatusChanges(String status) {
+  switch (status.toUpperCase()) {
+    case 'PENDING':
+      return const [
+        WholesalerOrderStatus.accepted,
+        WholesalerOrderStatus.rejected,
+        WholesalerOrderStatus.cancelled,
+      ];
+    case 'ACCEPTED':
+      return const [
+        WholesalerOrderStatus.preparing,
+        WholesalerOrderStatus.cancelled,
+      ];
+    case 'PREPARING':
+      return const [
+        WholesalerOrderStatus.completed,
+        WholesalerOrderStatus.cancelled,
+      ];
+    default:
+      return const [];
+  }
+}
+
+/// Uses existing client order routes and wholesaler order-management routes.
 class OrdersService {
   static Future<Map<String, String>> _headers() async {
     final token = await AuthService.getToken();
@@ -46,6 +74,41 @@ class OrdersService {
       headers: await _headers(),
     );
     if (r.statusCode != 200) throw Exception(_error(r));
+    return Order.fromJson(Map<String, dynamic>.from(jsonDecode(r.body)));
+  }
+
+  static Future<List<Order>> getWholesalerOrders() async {
+    final r = await http
+        .get(
+          Uri.parse('${ApiConfig.baseUrl}/orders/wholesaler'),
+          headers: await _headers(),
+        )
+        .timeout(const Duration(seconds: 20));
+    if (r.statusCode != 200) throw Exception(_error(r));
+
+    final data = jsonDecode(r.body);
+    if (data is! List) {
+      throw Exception('Format de réponse des commandes invalide');
+    }
+
+    return data
+        .map((item) => Order.fromJson(Map<String, dynamic>.from(item)))
+        .toList();
+  }
+
+  static Future<Order> updateWholesalerOrderStatus(
+    int orderId,
+    WholesalerOrderStatus status,
+  ) async {
+    final r = await http
+        .patch(
+          Uri.parse('${ApiConfig.baseUrl}/orders/$orderId/status'),
+          headers: {...await _headers(), 'Content-Type': 'application/json'},
+          body: jsonEncode({'status': status.name}),
+        )
+        .timeout(const Duration(seconds: 20));
+    if (r.statusCode != 200) throw Exception(_error(r));
+
     return Order.fromJson(Map<String, dynamic>.from(jsonDecode(r.body)));
   }
 }

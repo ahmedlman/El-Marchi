@@ -41,6 +41,7 @@ class OrderItem {
 class Order {
   final int id;
   final String? orderNumber;
+  final String? customerName, customerPhone;
   final String status, city, address, slot, note;
   final double total;
   final DateTime? createdAt;
@@ -49,6 +50,8 @@ class Order {
   const Order({
     required this.id,
     this.orderNumber,
+    this.customerName,
+    this.customerPhone,
     required this.status,
     required this.city,
     required this.address,
@@ -69,6 +72,8 @@ class Order {
     return Order(
       id: int.tryParse('${j['id']}') ?? 0,
       orderNumber: j['order_number']?.toString(),
+      customerName: j['customer_name']?.toString(),
+      customerPhone: j['customer_phone']?.toString(),
       status: (j['status'] ?? 'PENDING').toString().toUpperCase(),
       city: (j['delivery_city'] ?? '').toString(),
       address: (j['delivery_address'] ?? '').toString(),

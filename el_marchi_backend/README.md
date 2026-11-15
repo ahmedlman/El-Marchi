@@ -24,6 +24,16 @@ Backend starter for a Tunisian wholesale marketplace. Initial scope: wholesalers
 3. Copy `.env.example` to `.env` and set `DATABASE_URL` host to `localhost`.
 4. Run: `uvicorn app.main:app --reload`
 
+## Product image storage on Render
+Product images are saved under `UPLOADS_DIR/products` and served from `/uploads`.
+For persistent uploads on Render, attach a persistent disk to the API service
+(for example, mounted at `/var/data`) and set `UPLOADS_DIR` to
+`/var/data/uploads`. Keep the mount path and environment variable stable across
+deployments. The default `app/uploads` directory is intended for local
+development and is not persistent on a hosted container.
+Image files that were already lost from the hosted container must be uploaded
+again after the persistent disk is configured.
+
 ## First API workflow
 1. Register a wholesaler: `POST /api/v1/auth/register` with role `wholesaler`.
 2. Register a buyer: `POST /api/v1/auth/register` with role `buyer`.

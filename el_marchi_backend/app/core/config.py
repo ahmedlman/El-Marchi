@@ -1,4 +1,5 @@
 import logging
+from pathlib import Path
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -19,6 +20,7 @@ class Settings(BaseSettings):
     firebase_service_account_json_base64: str | None = None
     # Required to self-register as ADMIN. Leave unset to disable admin sign-up.
     admin_invite_code: str | None = None
+    uploads_dir: Path = Path(__file__).resolve().parents[1] / "uploads"
 
     # In .env use JSON:  CORS_ORIGINS=["http://localhost:3000"]
     cors_origins: list[str] = []

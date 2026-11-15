@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'account_page.dart';
 import 'admin_orders_page.dart';
 import 'wholesaler_products_page.dart';
+import 'wholesaler_orders_page.dart';
 import '../services/auth_service.dart';
 
 class NavItem {
@@ -26,7 +27,7 @@ List<NavItem> navItemsForRole(String role) {
         NavItem(
           'Mes commandes',
           Icons.shopping_bag_outlined,
-          _ComingSoonPage(title: 'Mes commandes'),
+          WholesalerOrdersPage(),
         ),
         NavItem(
           'Statistiques',

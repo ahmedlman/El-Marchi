@@ -1,4 +1,3 @@
-from pathlib import Path
 from uuid import uuid4
 
 from fastapi import (
@@ -14,12 +13,11 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.db.session import get_db
+from app.core.storage import PRODUCT_UPLOADS_DIR
 from app.models.product import Product
 from app.models.user import User, UserRole
 from app.schemas.product import ProductCreate, ProductOut, ProductUpdate
 router = APIRouter()
-UPLOAD_DIR = Path(__file__).resolve().parents[3] / "uploads" / "products"
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 MAX_IMAGE_SIZE = 5 * 1024 * 1024  # 5 MB
 
@@ -155,7 +153,7 @@ async def upload_product_image(
         )
 
     filename = f"{uuid4().hex}{extension}"
-    file_path = UPLOAD_DIR / filename
+    file_path = PRODUCT_UPLOADS_DIR / filename
     total_size = len(header)
 
     try:

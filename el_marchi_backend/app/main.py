@@ -3,16 +3,14 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.firebase import initialize_firebase
+from app.core.storage import UPLOADS_DIR
 
 import app.models  # noqa: F401  (registers every table on Base.metadata)
 from app.api.v1.api import api_router
 from app.core.config import settings
-from pathlib import Path
 from fastapi.staticfiles import StaticFiles
 
 API_VERSION = "1.0.0"
-UPLOAD_DIR = Path(__file__).resolve().parent / "uploads"
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -28,7 +26,7 @@ app = FastAPI(
 )
 app.mount(
     "/uploads",
-    StaticFiles(directory=str(UPLOAD_DIR)),
+    StaticFiles(directory=str(UPLOADS_DIR)),
     name="uploads",
 )
 

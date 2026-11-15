@@ -94,6 +94,11 @@ class _AccountPageState extends State<AccountPage> {
         setState(() {
           currentUser = user;
         });
+
+        final role = user['role']?.toString().toLowerCase();
+        if (role == 'wholesaler' || role == 'grossiste') {
+          navigateByRole(role!);
+        }
       } else {
         await AuthService.register(
           fullName: fullNameController.text.trim(),

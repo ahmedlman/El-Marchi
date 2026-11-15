@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:el_marchi_mobile/screens/role_navigation.dart';
+import 'package:el_marchi_mobile/screens/wholesaler_orders_page.dart';
 
 void main() {
   test('wholesaler navigation has the expected destinations', () {
@@ -14,7 +15,10 @@ void main() {
   });
 
   test('grossiste is accepted as the wholesaler role name', () {
-    expect(navItemsForRole('grossiste').length, 4);
+    final items = navItemsForRole('grossiste');
+
+    expect(items.length, 4);
+    expect(items[1].page, isA<WholesalerOrdersPage>());
   });
 
   test('admin navigation has the expected destinations', () {
