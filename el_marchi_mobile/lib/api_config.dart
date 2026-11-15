@@ -5,4 +5,8 @@ class ApiConfig {
     final uri = Uri.parse(baseUrl);
     return '${uri.scheme}://${uri.authority}';
   }
+
+  static String resolveServerUrl(String path) {
+    return Uri.parse(serverUrl).resolve(path).toString();
+  }
 }

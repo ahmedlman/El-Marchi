@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/product.dart';
+import '../theme/app_theme.dart';
 
 class ProductCard extends StatelessWidget {
   final Product product;
@@ -25,18 +26,7 @@ class ProductCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Container(
-                width: double.infinity,
-                color: product.color,
-                child: Center(
-                  child: Text(
-                    product.emoji,
-                    style: const TextStyle(fontSize: 55),
-                  ),
-                ),
-              ),
-            ),
+            Expanded(child: ProductArt(product: product, emojiSize: 55)),
 
             Padding(
               padding: const EdgeInsets.all(10),

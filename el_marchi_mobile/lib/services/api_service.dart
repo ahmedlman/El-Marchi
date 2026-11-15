@@ -176,6 +176,75 @@ static Future<List<Product>> getMyProducts() async {
     }
   }
 
+  static Future<Product> updateProduct({
+    required int productId,
+    required String name,
+    required String category,
+    required String unit,
+    required double pricePerUnit,
+    required double availableQuantity,
+    required String city,
+    String? description,
+    String? imageUrl,
+  }) async {
+    final token = await AuthService.getToken();
+
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication required');
+    }
+
+    final uri = Uri.parse('$baseUrl/products/$productId');
+    final payload = <String, dynamic>{
+      'name': name,
+      'category': category,
+      'unit': unit,
+      'price_per_unit': pricePerUnit,
+      'available_quantity': availableQuantity,
+      'city': city,
+      'description': description,
+      'image_url': ?imageUrl,
+    };
+
+    try {
+      final response = await http
+          .patch(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(payload),
+          )
+          .timeout(const Duration(seconds: 20));
+
+      debugPrint('API UPDATE PRODUCT: $uri');
+      debugPrint('API STATUS: ${response.statusCode}');
+      debugPrint('API BODY: ${response.body}');
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        if (data is Map) {
+          return Product.fromJson(Map<String, dynamic>.from(data));
+        }
+        throw Exception('Invalid product response format');
+      }
+
+      final message = data is Map
+          ? data['detail']?.toString() ?? response.body
+          : response.body;
+      throw Exception(message);
+    } on TimeoutException {
+      throw Exception('Server timeout. Please try again.');
+    } on FormatException {
+      throw Exception('Invalid JSON response from server.');
+    } catch (e) {
+      debugPrint('API UPDATE PRODUCT ERROR: $e');
+      rethrow;
+    }
+  }
+
   static Future<List<dynamic>> createGuestOrder({
     required String fullName,
     required String phone,

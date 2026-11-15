@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../api_config.dart';
 import '../models/product.dart';
 
 class AppColors {
@@ -24,7 +25,6 @@ String stockLabel(Product p) {
   return '${q.toStringAsFixed(q % 1 == 0 ? 0 : 1)} ${p.unit}';
 }
 
-/// Emoji on a deep, tinted tile (stands in for product photos).
 class ProductArt extends StatelessWidget {
   final Product product;
   final double emojiSize;
@@ -39,6 +39,8 @@ class ProductArt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final imageUrl = product.imageUrl;
+
     return Container(
       width: double.infinity,
       height: double.infinity,
@@ -53,9 +55,22 @@ class ProductArt extends StatelessWidget {
           ],
         ),
       ),
-      child: Center(
-        child: Text(product.emoji, style: TextStyle(fontSize: emojiSize)),
-      ),
+      clipBehavior: radius == null ? Clip.none : Clip.antiAlias,
+      child: imageUrl == null || imageUrl.isEmpty
+          ? _emoji()
+          : Image.network(
+              ApiConfig.resolveServerUrl(imageUrl),
+              fit: BoxFit.cover,
+              loadingBuilder: (context, child, progress) =>
+                  progress == null ? child : _emoji(),
+              errorBuilder: (context, error, stackTrace) => _emoji(),
+            ),
+    );
+  }
+
+  Widget _emoji() {
+    return Center(
+      child: Text(product.emoji, style: TextStyle(fontSize: emojiSize)),
     );
   }
 }

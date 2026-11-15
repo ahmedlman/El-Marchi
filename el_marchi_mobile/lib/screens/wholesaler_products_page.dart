@@ -29,21 +29,31 @@ class _WholesalerProductsPageState extends State<WholesalerProductsPage> {
   }
 
   Future<void> openCreateProduct() async {
-    final created = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(builder: (_) => const CreateProductPage()),
-    );
-
-    if (created != true || !mounted) return;
-
-    reloadProducts();
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Produit ajouté avec succès')));
+    await _openProductForm();
   }
 
-  String getImageUrl(String imageUrl) {
-    return Uri.parse(ApiConfig.serverUrl).resolve(imageUrl).toString();
+  Future<void> openEditProduct(Product product) async {
+    await _openProductForm(product: product);
+  }
+
+  Future<void> _openProductForm({Product? product}) async {
+    final saved = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => CreateProductPage(product: product)),
+    );
+
+    if (saved != true || !mounted) return;
+
+    reloadProducts();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          product == null
+              ? 'Produit ajouté avec succès'
+              : 'Produit modifié avec succès',
+        ),
+      ),
+    );
   }
 
   @override
@@ -135,7 +145,7 @@ class _WholesalerProductsPageState extends State<WholesalerProductsPage> {
                           ? ClipRRect(
                               borderRadius: BorderRadius.circular(8),
                               child: Image.network(
-                                getImageUrl(product.imageUrl!),
+                                ApiConfig.resolveServerUrl(product.imageUrl!),
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, _, _) {
                                   return const Icon(
@@ -156,9 +166,25 @@ class _WholesalerProductsPageState extends State<WholesalerProductsPage> {
                       'Stock : ${product.availableQuantity} ${product.unit}',
                     ),
                     isThreeLine: true,
-                    trailing: Icon(
-                      product.isActive ? Icons.check_circle : Icons.pause_circle,
-                      color: product.isActive ? Colors.green : Colors.orange,
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          product.isActive
+                              ? Icons.check_circle
+                              : Icons.pause_circle,
+                          color: product.isActive
+                              ? Colors.green
+                              : Colors.orange,
+                        ),
+                        IconButton(
+                          tooltip: 'Modifier le produit',
+                          onPressed: product.isActive
+                              ? () => openEditProduct(product)
+                              : null,
+                          icon: const Icon(Icons.edit_outlined),
+                        ),
+                      ],
                     ),
                   ),
                 );

@@ -3,10 +3,14 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../api_config.dart';
+import '../models/product.dart';
 import '../services/api_service.dart';
 
 class CreateProductPage extends StatefulWidget {
-  const CreateProductPage({super.key});
+  final Product? product;
+
+  const CreateProductPage({super.key, this.product});
 
   @override
   State<CreateProductPage> createState() => _CreateProductPageState();
@@ -25,6 +29,21 @@ class _CreateProductPageState extends State<CreateProductPage> {
   File? _image;
   bool _isSaving = false;
   String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    final product = widget.product;
+    if (product == null) return;
+
+    _nameController.text = product.nameFr;
+    _descriptionController.text = product.description;
+    _cityController.text = product.city;
+    _priceController.text = product.price.toStringAsFixed(3);
+    _quantityController.text = product.availableQuantity.toString();
+    _category = product.category;
+    _unit = product.unit;
+  }
 
   @override
   void dispose() {
@@ -87,22 +106,43 @@ class _CreateProductPageState extends State<CreateProductPage> {
           ? null
           : await ApiService.uploadProductImage(_image!);
 
-      await ApiService.createProduct(
-        name: _nameController.text.trim(),
-        category: _category,
-        unit: _unit,
-        pricePerUnit: double.parse(
-          _priceController.text.trim().replaceAll(',', '.'),
-        ),
-        availableQuantity: double.parse(
-          _quantityController.text.trim().replaceAll(',', '.'),
-        ),
-        city: _cityController.text.trim(),
-        description: _descriptionController.text.trim().isEmpty
-            ? null
-            : _descriptionController.text.trim(),
-        imageUrl: imageUrl,
+      final product = widget.product;
+      final name = _nameController.text.trim();
+      final pricePerUnit = double.parse(
+        _priceController.text.trim().replaceAll(',', '.'),
       );
+      final availableQuantity = double.parse(
+        _quantityController.text.trim().replaceAll(',', '.'),
+      );
+      final city = _cityController.text.trim();
+      final description = _descriptionController.text.trim().isEmpty
+          ? null
+          : _descriptionController.text.trim();
+
+      if (product == null) {
+        await ApiService.createProduct(
+          name: name,
+          category: _category,
+          unit: _unit,
+          pricePerUnit: pricePerUnit,
+          availableQuantity: availableQuantity,
+          city: city,
+          description: description,
+          imageUrl: imageUrl,
+        );
+      } else {
+        await ApiService.updateProduct(
+          productId: product.id,
+          name: name,
+          category: _category,
+          unit: _unit,
+          pricePerUnit: pricePerUnit,
+          availableQuantity: availableQuantity,
+          city: city,
+          description: description,
+          imageUrl: imageUrl,
+        );
+      }
 
       if (!mounted) return;
       Navigator.pop(context, true);
@@ -121,7 +161,11 @@ class _CreateProductPageState extends State<CreateProductPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Ajouter un produit')),
+      appBar: AppBar(
+        title: Text(
+          widget.product == null ? 'Ajouter un produit' : 'Modifier le produit',
+        ),
+      ),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -149,6 +193,7 @@ class _CreateProductPageState extends State<CreateProductPage> {
                 DropdownMenuItem(value: 'vegetables', child: Text('Légumes')),
                 DropdownMenuItem(value: 'fruits', child: Text('Fruits')),
                 DropdownMenuItem(value: 'food', child: Text('Épicerie')),
+                DropdownMenuItem(value: 'other', child: Text('Autre')),
               ],
               onChanged: _isSaving
                   ? null
@@ -175,12 +220,17 @@ class _CreateProductPageState extends State<CreateProductPage> {
                 labelText: 'Unité de vente',
                 border: OutlineInputBorder(),
               ),
-              items: const [
-                DropdownMenuItem(value: 'kg', child: Text('Kilogramme (kg)')),
-                DropdownMenuItem(value: 'g', child: Text('Gramme (g)')),
-                DropdownMenuItem(value: 'pièce', child: Text('Pièce')),
-                DropdownMenuItem(value: 'L', child: Text('Litre (L)')),
-                DropdownMenuItem(value: 'paquet', child: Text('Paquet')),
+              items: [
+                if (!{'kg', 'g', 'pièce', 'L', 'paquet'}.contains(_unit))
+                  DropdownMenuItem(value: _unit, child: Text(_unit)),
+                const DropdownMenuItem(
+                  value: 'kg',
+                  child: Text('Kilogramme (kg)'),
+                ),
+                const DropdownMenuItem(value: 'g', child: Text('Gramme (g)')),
+                const DropdownMenuItem(value: 'pièce', child: Text('Pièce')),
+                const DropdownMenuItem(value: 'L', child: Text('Litre (L)')),
+                const DropdownMenuItem(value: 'paquet', child: Text('Paquet')),
               ],
               onChanged: _isSaving
                   ? null
@@ -250,6 +300,8 @@ class _CreateProductPageState extends State<CreateProductPage> {
   }
 
   Widget _buildImagePicker() {
+    final existingImageUrl = widget.product?.imageUrl;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -257,6 +309,21 @@ class _CreateProductPageState extends State<CreateProductPage> {
           ClipRRect(
             borderRadius: BorderRadius.circular(12),
             child: Image.file(_image!, height: 190, fit: BoxFit.cover),
+          ),
+        if (_image == null &&
+            existingImageUrl != null &&
+            existingImageUrl.isNotEmpty)
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.network(
+              ApiConfig.resolveServerUrl(existingImageUrl),
+              height: 190,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => const SizedBox(
+                height: 190,
+                child: Center(child: Icon(Icons.image_not_supported)),
+              ),
+            ),
           ),
         OutlinedButton.icon(
           onPressed: _isSaving ? null : _pickImage,
