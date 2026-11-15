@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/product.dart';
 import '../theme/app_theme.dart';
 
@@ -29,10 +30,9 @@ class CartPage extends StatelessWidget {
     (sum, item) => sum + item.key.price * item.value,
   );
 
-  String t(String ar, String fr) => isArabic ? ar : fr;
-
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Padding(
@@ -45,7 +45,7 @@ class CartPage extends StatelessWidget {
                 const Icon(Icons.shopping_cart_outlined, size: 34),
                 const SizedBox(width: 12),
                 Text(
-                  t('السلة', 'Panier'),
+                  l10n.cart,
                   style: const TextStyle(
                     fontSize: 32,
                     fontWeight: FontWeight.w800,
@@ -55,22 +55,23 @@ class CartPage extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              t(
-                'راجع طلبك وأرسله إلى تجار الجملة.',
-                'Vérifiez votre commande avant de la passer.',
-              ),
+              l10n.cartDescription,
               style: const TextStyle(color: AppColors.gold, fontSize: 15),
             ),
             const SizedBox(height: 16),
-            Expanded(child: cartItems.isEmpty ? buildEmpty() : buildList()),
-            if (cartItems.isNotEmpty) buildSummary(),
+            Expanded(
+              child: cartItems.isEmpty
+                  ? buildEmpty(l10n)
+                  : buildList(),
+            ),
+            if (cartItems.isNotEmpty) buildSummary(l10n),
           ],
         ),
       ),
     );
   }
 
-  Widget buildEmpty() {
+  Widget buildEmpty(AppLocalizations l10n) {
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -82,7 +83,7 @@ class CartPage extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Text(
-            t('السلة فارغة', 'Votre panier est vide'),
+            l10n.emptyCart,
             style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
           ),
           if (onShop != null) ...[
@@ -91,7 +92,7 @@ class CartPage extends StatelessWidget {
               width: 220,
               child: ElevatedButton(
                 onPressed: onShop,
-                child: Text(t('تسوق الآن', 'Acheter maintenant')),
+                child: Text(l10n.shopNow),
               ),
             ),
           ],
@@ -186,7 +187,7 @@ class CartPage extends StatelessWidget {
     );
   }
 
-  Widget buildSummary() {
+  Widget buildSummary(AppLocalizations l10n) {
     final ok = total >= minOrder;
 
     return Padding(
@@ -205,7 +206,7 @@ class CartPage extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      t('المجموع الفرعي', 'Sous-total'),
+                      l10n.subtotal,
                       style: const TextStyle(fontSize: 17),
                     ),
                     Text(
@@ -219,7 +220,7 @@ class CartPage extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      t('المجموع', 'Total'),
+                      l10n.total,
                       style: const TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
@@ -242,10 +243,7 @@ class CartPage extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                t(
-                  'الحد الأدنى للطلبية: 10.100 د',
-                  'Minimum de commande : 10.100 DT',
-                ),
+                l10n.minimumOrderNotice,
                 style: const TextStyle(color: Color(0xFFD64545)),
               ),
             ),
@@ -253,7 +251,7 @@ class CartPage extends StatelessWidget {
           ElevatedButton(
             onPressed: ok ? onCheckout : null,
             child: Text(
-              '${t('تأكيد الطلب', 'Passer commande')}  •  ${total.toStringAsFixed(3)} DT',
+              '${l10n.checkout}  •  ${total.toStringAsFixed(3)} DT',
             ),
           ),
         ],

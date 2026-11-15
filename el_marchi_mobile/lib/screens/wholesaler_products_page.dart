@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api_config.dart';
+import '../l10n/app_localizations.dart';
 import '../models/product.dart';
 import '../services/api_service.dart';
 import 'create_product_page.dart';
@@ -37,6 +38,7 @@ class _WholesalerProductsPageState extends State<WholesalerProductsPage> {
   }
 
   Future<void> _openProductForm({Product? product}) async {
+    final strings = AppLocalizations.of(context)!;
     final saved = await Navigator.push<bool>(
       context,
       MaterialPageRoute(builder: (_) => CreateProductPage(product: product)),
@@ -49,8 +51,8 @@ class _WholesalerProductsPageState extends State<WholesalerProductsPage> {
       SnackBar(
         content: Text(
           product == null
-              ? 'Produit ajouté avec succès'
-              : 'Produit modifié avec succès',
+              ? strings.productAdded
+              : strings.productUpdated,
         ),
       ),
     );
@@ -58,9 +60,10 @@ class _WholesalerProductsPageState extends State<WholesalerProductsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Mes produits'),
+        title: Text(strings.myProducts),
         actions: [
           IconButton(
             onPressed: reloadProducts,
@@ -71,7 +74,7 @@ class _WholesalerProductsPageState extends State<WholesalerProductsPage> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: openCreateProduct,
         icon: const Icon(Icons.add),
-        label: const Text('Ajouter'),
+        label: Text(strings.add),
       ),
       body: FutureBuilder<List<Product>>(
         future: productsFuture,
@@ -102,7 +105,7 @@ class _WholesalerProductsPageState extends State<WholesalerProductsPage> {
                     const SizedBox(height: 16),
                     ElevatedButton(
                       onPressed: reloadProducts,
-                      child: const Text('Réessayer'),
+                      child: Text(strings.retry),
                     ),
                   ],
                 ),
@@ -113,13 +116,13 @@ class _WholesalerProductsPageState extends State<WholesalerProductsPage> {
           final products = snapshot.data ?? [];
 
           if (products.isEmpty) {
-            return const Center(
+            return Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.inventory_2_outlined, size: 65),
-                  SizedBox(height: 12),
-                  Text('Vous n’avez aucun produit pour le moment'),
+                  const Icon(Icons.inventory_2_outlined, size: 65),
+                  const SizedBox(height: 12),
+                  Text(strings.noWholesalerProducts),
                 ],
               ),
             );
@@ -163,7 +166,7 @@ class _WholesalerProductsPageState extends State<WholesalerProductsPage> {
                     ),
                     subtitle: Text(
                       '${product.price.toStringAsFixed(2)} DT / ${product.unit}\n'
-                      'Stock : ${product.availableQuantity} ${product.unit}',
+                      '${strings.stockLabel} : ${product.availableQuantity} ${product.unit}',
                     ),
                     isThreeLine: true,
                     trailing: Row(
@@ -178,7 +181,7 @@ class _WholesalerProductsPageState extends State<WholesalerProductsPage> {
                               : Colors.orange,
                         ),
                         IconButton(
-                          tooltip: 'Modifier le produit',
+                          tooltip: strings.editProductTooltip,
                           onPressed: product.isActive
                               ? () => openEditProduct(product)
                               : null,

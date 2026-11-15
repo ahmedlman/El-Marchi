@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import 'account_page.dart';
 import 'admin_orders_page.dart';
 import 'wholesaler_products_page.dart';
@@ -14,42 +15,63 @@ class NavItem {
   const NavItem(this.label, this.icon, this.page);
 }
 
-List<NavItem> navItemsForRole(String role) {
+List<NavItem> navItemsForRole(String role, {AppLocalizations? localizations}) {
   switch (role.trim().toLowerCase()) {
     case 'wholesaler':
     case 'grossiste':
-      return const [
+      return [
         NavItem(
-          'Mes produits',
+          localizations?.myProducts ?? 'Mes produits',
           Icons.inventory_2_outlined,
-          WholesalerProductsPage(),
+          const WholesalerProductsPage(),
         ),
         NavItem(
-          'Mes commandes',
+          localizations?.orders ?? 'Mes commandes',
           Icons.shopping_bag_outlined,
-          WholesalerOrdersPage(),
+          const WholesalerOrdersPage(),
         ),
         NavItem(
-          'Statistiques',
+          localizations?.statistics ?? 'Statistiques',
           Icons.bar_chart,
-          _ComingSoonPage(title: 'Statistiques'),
+          _ComingSoonPage(
+            title: localizations?.statistics ?? 'Statistiques',
+            message: localizations?.comingSoon ?? 'À développer',
+          ),
         ),
-        NavItem('Mon profil', Icons.person_outline, AccountPage()),
+        NavItem(
+          localizations?.myProfile ?? 'Mon profil',
+          Icons.person_outline,
+          const AccountPage(),
+        ),
       ];
     case 'admin':
-      return const [
+      return [
         NavItem(
-          'Utilisateurs',
+          localizations?.users ?? 'Utilisateurs',
           Icons.people_outline,
-          _ComingSoonPage(title: 'Utilisateurs'),
+          _ComingSoonPage(
+            title: localizations?.users ?? 'Utilisateurs',
+            message: localizations?.comingSoon ?? 'À développer',
+          ),
         ),
-        NavItem('Commandes', Icons.receipt_long, AdminOrdersPage()),
         NavItem(
-          'Statistiques',
-          Icons.bar_chart,
-          _ComingSoonPage(title: 'Statistiques'),
+          localizations?.adminOrders ?? 'Commandes',
+          Icons.receipt_long,
+          const AdminOrdersPage(),
         ),
-        NavItem('Mon profil', Icons.person_outline, AccountPage()),
+        NavItem(
+          localizations?.statistics ?? 'Statistiques',
+          Icons.bar_chart,
+          _ComingSoonPage(
+            title: localizations?.statistics ?? 'Statistiques',
+            message: localizations?.comingSoon ?? 'À développer',
+          ),
+        ),
+        NavItem(
+          localizations?.myProfile ?? 'Mon profil',
+          Icons.person_outline,
+          const AccountPage(),
+        ),
       ];
     default:
       throw ArgumentError.value(role, 'role', 'Unsupported navigation role');
@@ -69,6 +91,7 @@ class _MainShellState extends State<MainShell> {
   int _index = 0;
   bool _isLoading = true;
   String? _errorMessage;
+  AppLocalizations get _strings => AppLocalizations.of(context)!;
 
   String get _normalizedRole {
     final role = widget.role.trim().toLowerCase();
@@ -84,13 +107,19 @@ class _MainShellState extends State<MainShell> {
   Future<void> _checkRole() async {
     try {
       if (!await AuthService.isLoggedIn()) {
-        throw Exception('Veuillez vous connecter.');
+        throw Exception(_strings.loginRequired);
       }
 
       final user = await AuthService.getMe();
-      if (user['role']?.toString().toLowerCase() != _normalizedRole) {
+      final userRole = user['role']?.toString().toLowerCase();
+      final normalizedUserRole = userRole == 'grossiste'
+          ? 'wholesaler'
+          : userRole;
+      if (normalizedUserRole != _normalizedRole) {
         throw Exception(
-          'Accès réservé à ${_normalizedRole == 'admin' ? 'l’administrateur' : 'un grossiste'}.',
+          _normalizedRole == 'admin'
+              ? _strings.adminOnly
+              : _strings.wholesalerOnly,
         );
       }
 
@@ -113,7 +142,7 @@ class _MainShellState extends State<MainShell> {
 
     if (_errorMessage != null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Accès refusé')),
+        appBar: AppBar(title: Text(_strings.accessDenied)),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -123,13 +152,17 @@ class _MainShellState extends State<MainShell> {
       );
     }
 
-    final items = navItemsForRole(_normalizedRole);
+    final items = navItemsForRole(
+      _normalizedRole,
+      localizations: AppLocalizations.of(context),
+    );
     return Scaffold(
       body: IndexedStack(
         index: _index,
         children: items.map((item) => item.page).toList(),
       ),
       bottomNavigationBar: NavigationBar(
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         selectedIndex: _index,
         onDestinationSelected: (index) => setState(() => _index = index),
         destinations: items
@@ -147,14 +180,15 @@ class _MainShellState extends State<MainShell> {
 
 class _ComingSoonPage extends StatelessWidget {
   final String title;
+  final String message;
 
-  const _ComingSoonPage({required this.title});
+  const _ComingSoonPage({required this.title, this.message = 'À développer'});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(title)),
-      body: Center(child: Text('$title - À développer')),
+      body: Center(child: Text('$title - $message')),
     );
   }
 }

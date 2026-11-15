@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/product.dart';
 import '../theme/app_theme.dart';
 
@@ -34,8 +35,6 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   int get maxQty =>
       p.availableQuantity >= 1 ? p.availableQuantity.floor() : 9999;
 
-  String t(String ar, String fr) => widget.isArabic ? ar : fr;
-
   @override
   void initState() {
     super.initState();
@@ -48,6 +47,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final inCart = widget.initialQty > 0;
     final total = p.price * qty;
 
@@ -116,7 +116,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                                 color: AppColors.leaf,
                               ),
                               Text(
-                                '${t('متوفر', 'Disponible')}: ${stockLabel(p)}',
+                                '${l10n.available}: ${stockLabel(p)}',
                                 style: const TextStyle(
                                   color: AppColors.leaf,
                                   fontWeight: FontWeight.w700,
@@ -125,7 +125,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                               ),
                               if (p.city.isNotEmpty)
                                 Text(
-                                  '•  ${t('التوصيل إلى', 'Livre à')} ${p.city}',
+                                  '•  ${l10n.deliversTo} ${p.city}',
                                   style: const TextStyle(fontSize: 16),
                                 ),
                             ],
@@ -215,13 +215,13 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   Navigator.pop(context);
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text(t('تم تحديث السلة', 'Panier mis à jour')),
+                      content: Text(l10n.cartUpdated),
                       duration: const Duration(seconds: 1),
                     ),
                   );
                 },
                 child: Text(
-                  '${inCart ? t('تحديث السلة', 'Mettre à jour') : t('أضف إلى السلة', 'Ajouter au panier')}'
+                  '${inCart ? l10n.updateCart : l10n.addToCart}'
                   '  •  ${total.toStringAsFixed(3)} DT',
                 ),
               ),

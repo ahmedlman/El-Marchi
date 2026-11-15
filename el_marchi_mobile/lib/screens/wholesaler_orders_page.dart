@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/order.dart';
 import '../services/orders_service.dart';
 
@@ -13,6 +14,8 @@ class WholesalerOrdersPage extends StatefulWidget {
 class _WholesalerOrdersPageState extends State<WholesalerOrdersPage> {
   late Future<List<Order>> _ordersFuture;
   final Set<int> _updatingOrderIds = {};
+
+  AppLocalizations get l10n => AppLocalizations.of(context)!;
 
   @override
   void initState() {
@@ -44,7 +47,7 @@ class _WholesalerOrdersPageState extends State<WholesalerOrdersPage> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Statut mis à jour : ${_statusLabel(status.name)}'),
+          content: Text(l10n.statusUpdated(_statusLabel(status.name))),
         ),
       );
     } catch (error) {
@@ -63,11 +66,11 @@ class _WholesalerOrdersPageState extends State<WholesalerOrdersPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Mes commandes'),
+        title: Text(l10n.orders),
         actions: [
           IconButton(
             onPressed: _reload,
-            tooltip: 'Actualiser',
+            tooltip: l10n.refresh,
             icon: const Icon(Icons.refresh),
           ),
         ],
@@ -90,14 +93,14 @@ class _WholesalerOrdersPageState extends State<WholesalerOrdersPage> {
                             'Exception: ',
                             '',
                           ) ??
-                          'Impossible de charger les commandes.',
+                          l10n.loadingOrdersFailed,
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 12),
                     FilledButton.icon(
                       onPressed: _reload,
                       icon: const Icon(Icons.refresh),
-                      label: const Text('Réessayer'),
+                      label: Text(l10n.retry),
                     ),
                   ],
                 ),
@@ -111,11 +114,11 @@ class _WholesalerOrdersPageState extends State<WholesalerOrdersPage> {
               onRefresh: _reload,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                children: const [
-                  SizedBox(height: 150),
-                  Icon(Icons.receipt_long_outlined, size: 56),
-                  SizedBox(height: 12),
-                  Center(child: Text('Aucune commande pour le moment.')),
+                children: [
+                  const SizedBox(height: 150),
+                  const Icon(Icons.receipt_long_outlined, size: 56),
+                  const SizedBox(height: 12),
+                  Center(child: Text(l10n.noOrders)),
                 ],
               ),
             );
@@ -139,8 +142,8 @@ class _WholesalerOrdersPageState extends State<WholesalerOrdersPage> {
     final options = availableOrderStatusChanges(order.status);
     final isUpdating = _updatingOrderIds.contains(order.id);
     final orderTitle = order.orderNumber?.isNotEmpty == true
-        ? 'Commande ${order.orderNumber}'
-        : 'Commande #${order.id}';
+        ? '${l10n.order} ${order.orderNumber}'
+        : '${l10n.order} #${order.id}';
     final address = [
       if (order.address.isNotEmpty) order.address,
       if (order.city.isNotEmpty) order.city,
@@ -173,7 +176,7 @@ class _WholesalerOrdersPageState extends State<WholesalerOrdersPage> {
                   )
                 else if (options.isNotEmpty)
                   PopupMenuButton<WholesalerOrderStatus>(
-                    tooltip: 'Modifier le statut',
+                    tooltip: l10n.modifyStatus,
                     onSelected: (status) => _changeStatus(order, status),
                     itemBuilder: (context) => options
                         .map(
@@ -193,7 +196,7 @@ class _WholesalerOrdersPageState extends State<WholesalerOrdersPage> {
               _detailRow(Icons.phone_outlined, order.customerPhone!),
             _detailRow(
               Icons.location_on_outlined,
-              address.isEmpty ? 'Adresse non renseignée' : address,
+              address.isEmpty ? l10n.addressNotProvided : address,
             ),
             if (order.slot.isNotEmpty)
               _detailRow(Icons.schedule_outlined, order.slot),
@@ -217,7 +220,7 @@ class _WholesalerOrdersPageState extends State<WholesalerOrdersPage> {
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: Text(
-                'Total : ${order.total.toStringAsFixed(2)} DT',
+                '${l10n.total} : ${order.total.toStringAsFixed(2)} DT',
                 style: Theme.of(context).textTheme.titleSmall,
               ),
             ),
@@ -265,20 +268,20 @@ class _WholesalerOrdersPageState extends State<WholesalerOrdersPage> {
   }
 
   String _statusLabel(String status) => switch (status) {
-    'pending' => 'En attente',
-    'accepted' => 'Acceptée',
-    'preparing' => 'En cours',
-    'completed' => 'Terminée',
-    'rejected' => 'Refusée',
-    'cancelled' => 'Annulée',
+    'pending' => l10n.statusPending,
+    'accepted' => l10n.statusAccepted,
+    'preparing' => l10n.statusPreparing,
+    'completed' => l10n.statusCompleted,
+    'rejected' => l10n.statusRejected,
+    'cancelled' => l10n.statusCancelled,
     _ => status,
   };
 
   String _actionLabel(WholesalerOrderStatus status) => switch (status) {
-    WholesalerOrderStatus.accepted => 'Accepter la commande',
-    WholesalerOrderStatus.rejected => 'Refuser la commande',
-    WholesalerOrderStatus.preparing => 'Passer en cours',
-    WholesalerOrderStatus.completed => 'Marquer terminée',
-    WholesalerOrderStatus.cancelled => 'Annuler la commande',
+    WholesalerOrderStatus.accepted => l10n.actionAcceptOrder,
+    WholesalerOrderStatus.rejected => l10n.actionRejectOrder,
+    WholesalerOrderStatus.preparing => l10n.actionStartPreparing,
+    WholesalerOrderStatus.completed => l10n.actionMarkCompleted,
+    WholesalerOrderStatus.cancelled => l10n.actionCancelOrder,
   };
 }

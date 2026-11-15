@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../services/auth_service.dart';
 
 class AdminOrdersPage extends StatefulWidget {
@@ -13,6 +14,7 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
   bool isLoading = true;
   bool isAdmin = false;
   String? errorMessage;
+  AppLocalizations get l10n => AppLocalizations.of(context)!;
 
   @override
   void initState() {
@@ -25,13 +27,13 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
       final loggedIn = await AuthService.isLoggedIn();
 
       if (!loggedIn) {
-        throw Exception('Veuillez vous connecter.');
+        throw Exception(l10n.loginRequired);
       }
 
       final user = await AuthService.getMe();
 
       if (user['role']?.toString().toLowerCase() != 'admin') {
-        throw Exception('Accès réservé à l’administrateur.');
+        throw Exception(l10n.adminOnly);
       }
 
       if (!mounted) return;
@@ -52,6 +54,7 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = l10n;
     if (isLoading) {
       return const Scaffold(
         body: Center(
@@ -62,7 +65,7 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
 
     if (!isAdmin) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Administration')),
+        appBar: AppBar(title: Text(strings.admin)),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -72,13 +75,13 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
                 const Icon(Icons.lock_outline, size: 65, color: Colors.red),
                 const SizedBox(height: 15),
                 Text(
-                  errorMessage ?? 'Accès refusé',
+                  errorMessage ?? strings.accessDenied,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 20),
                 ElevatedButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Retour'),
+                  child: Text(strings.back),
                 ),
               ],
             ),
@@ -89,13 +92,13 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Gestion des commandes'),
+        title: Text(strings.adminOrdersTitle),
         backgroundColor: const Color(0xFFF5B82E),
         foregroundColor: Color(0xFF1F1D18),
       ),
-      body: const Center(
+      body: Center(
         child: Text(
-          'Admin Orders - À développer',
+          strings.featureComingSoon(strings.adminOrdersTitle),
           style: TextStyle(fontSize: 18),
         ),
       ),

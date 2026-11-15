@@ -65,9 +65,9 @@ class _HomePageState extends State<HomePage> {
   String searchQuery = '';
 
   AppLocalizations get lang {
-  return AppLocalizations.of(context) ??
-      lookupAppLocalizations(const Locale('fr'));
-}
+    return AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('fr'));
+  }
 
   int get cartCount => cart.values.fold(0, (total, q) => total + q);
 
@@ -280,18 +280,16 @@ class _HomePageState extends State<HomePage> {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       child: Row(
         children: [
-          const Icon(Icons.eco, color: AppColors.leaf, size: 40),
-          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'El Marchi',
-                  style: TextStyle(
-                    fontSize: 27,
-                    fontWeight: FontWeight.w800,
-                    height: 1.05,
+                SizedBox(
+                  height: 36,
+                  child: Image.asset(
+                    'assets/brand/el_marchi_logo.png',
+                    fit: BoxFit.contain,
+                    alignment: AlignmentDirectional.centerStart,
                   ),
                 ),
                 Text(
@@ -365,7 +363,7 @@ class _HomePageState extends State<HomePage> {
           ),
           const SizedBox(width: 8),
           PopupMenuButton<String>(
-            tooltip: 'Language',
+            tooltip: lang.language,
             onSelected: changeAppLanguage,
             itemBuilder: (context) => [
               const PopupMenuItem(
@@ -437,6 +435,7 @@ class _HomePageState extends State<HomePage> {
 
   Widget buildBottomNavigation() {
     return NavigationBar(
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       selectedIndex: selectedNav,
       onDestinationSelected: (index) {
         setState(() => selectedNav = index);

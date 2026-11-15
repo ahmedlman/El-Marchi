@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../services/auth_service.dart';
 import 'admin_orders_page.dart';
 
@@ -12,6 +13,7 @@ class AdminDashboardPage extends StatefulWidget {
 
 class _AdminDashboardPageState extends State<AdminDashboardPage> {
   static const green = Color(0xFFF5B82E);
+  AppLocalizations get l10n => AppLocalizations.of(context)!;
 
   bool isLoading = true;
   bool isAdmin = false;
@@ -29,13 +31,13 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       final loggedIn = await AuthService.isLoggedIn();
 
       if (!loggedIn) {
-        throw Exception('Veuillez vous connecter.');
+        throw Exception(l10n.loginRequired);
       }
 
       final user = await AuthService.getMe();
 
       if (user['role']?.toString().toLowerCase() != 'admin') {
-        throw Exception('Accès réservé à l’administrateur.');
+        throw Exception(l10n.adminOnly);
       }
 
       if (!mounted) return;
@@ -57,6 +59,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = l10n;
     if (isLoading) {
       return const Scaffold(
         body: Center(child: CircularProgressIndicator(color: green)),
@@ -65,18 +68,18 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
 
     if (!isAdmin) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Administration')),
+        appBar: AppBar(title: Text(strings.admin)),
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(Icons.lock_outline, size: 65, color: Colors.red),
               const SizedBox(height: 15),
-              Text(errorMessage ?? 'Accès refusé'),
+              Text(errorMessage ?? strings.accessDenied),
               const SizedBox(height: 20),
               ElevatedButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Retour'),
+                child: Text(strings.back),
               ),
             ],
           ),
@@ -86,7 +89,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Admin Dashboard'),
+        title: Text(strings.adminDashboard),
         backgroundColor: green,
         foregroundColor: Color(0xFF1F1D18),
       ),
@@ -96,19 +99,19 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Bienvenue, $adminName',
+              '${strings.welcome}, $adminName',
               style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 5),
-            const Text(
-              'Gestion générale de El Marchi',
+            Text(
+              strings.managePlatform,
               style: TextStyle(color: Colors.grey),
             ),
 
             const SizedBox(height: 25),
 
-            const Text(
-              'Situation financière',
+            Text(
+              strings.financialSituation,
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
@@ -117,7 +120,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
               children: [
                 Expanded(
                   child: financeCard(
-                    title: 'Entrées',
+                    title: strings.income,
                     amount: '0.000 DT',
                     icon: Icons.trending_up,
                     color: Colors.green,
@@ -126,7 +129,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: financeCard(
-                    title: 'Sorties',
+                    title: strings.expenses,
                     amount: '0.000 DT',
                     icon: Icons.trending_down,
                     color: Colors.red,
@@ -138,7 +141,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             const SizedBox(height: 10),
 
             financeCard(
-              title: 'Résultat net',
+              title: strings.netResult,
               amount: '0.000 DT',
               icon: Icons.account_balance_wallet_outlined,
               color: green,
@@ -147,45 +150,45 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
 
             const SizedBox(height: 25),
 
-            const Text(
-              'Gestion financière',
+            Text(
+              strings.financialManagement,
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
 
             dashboardItem(
               icon: Icons.add_circle_outline,
-              title: 'Ajouter une dépense',
-              subtitle: 'Achats, transport, carburant et autres',
-              onTap: () => showComingSoon('Ajouter une dépense'),
+              title: strings.addExpense,
+              subtitle: strings.expenseDescription,
+              onTap: () => showComingSoon(strings.addExpense),
             ),
 
             dashboardItem(
               icon: Icons.receipt_long_outlined,
-              title: 'Historique financier',
-              subtitle: 'Consulter et corriger les opérations',
-              onTap: () => showComingSoon('Historique financier'),
+              title: strings.financialHistory,
+              subtitle: strings.financialHistoryDescription,
+              onTap: () => showComingSoon(strings.financialHistory),
             ),
 
             dashboardItem(
               icon: Icons.bar_chart,
-              title: 'Statistiques',
-              subtitle: 'Suivi journalier, mensuel et annuel',
-              onTap: () => showComingSoon('Statistiques'),
+              title: strings.statistics,
+              subtitle: strings.statisticsDescription,
+              onTap: () => showComingSoon(strings.statistics),
             ),
 
             const SizedBox(height: 25),
 
-            const Text(
-              'Gestion de la plateforme',
+            Text(
+              strings.platformManagement,
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
 
             dashboardItem(
               icon: Icons.shopping_bag_outlined,
-              title: 'Commandes',
-              subtitle: 'Consulter et gérer les commandes',
+              title: strings.adminOrders,
+              subtitle: strings.manageOrders,
               onTap: () {
                 Navigator.push(
                   context,
@@ -196,16 +199,16 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
 
             dashboardItem(
               icon: Icons.store_outlined,
-              title: 'Grossistes',
-              subtitle: 'Gestion des fournisseurs',
-              onTap: () => showComingSoon('Grossistes'),
+              title: strings.wholesalers,
+              subtitle: strings.supplierManagement,
+              onTap: () => showComingSoon(strings.wholesalers),
             ),
 
             dashboardItem(
               icon: Icons.people_outline,
-              title: 'Clients',
-              subtitle: 'Gestion des comptes clients',
-              onTap: () => showComingSoon('Clients'),
+              title: strings.clients,
+              subtitle: strings.clientManagement,
+              onTap: () => showComingSoon(strings.clients),
             ),
           ],
         ),
@@ -267,6 +270,6 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
 
   void showComingSoon(String feature) {
     ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text('$feature - À développer')));
+        .showSnackBar(SnackBar(content: Text(l10n.featureComingSoon(feature))));
   }
 }

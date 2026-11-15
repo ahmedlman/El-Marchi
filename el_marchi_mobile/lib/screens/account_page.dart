@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import 'home_page.dart';
 import '../services/auth_service.dart';
 import 'edit_profile_page.dart';
@@ -31,6 +32,7 @@ class _AccountPageState extends State<AccountPage> {
   String? errorMessage;
 
   static const green = Color(0xFFF5B82E);
+  AppLocalizations get l10n => AppLocalizations.of(context)!;
 
   @override
   void initState() {
@@ -119,11 +121,7 @@ class _AccountPageState extends State<AccountPage> {
         });
 
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Compte créé avec succès. Connectez-vous maintenant.',
-            ),
-          ),
+          SnackBar(content: Text(l10n.accountCreated)),
         );
       }
     } catch (e) {
@@ -161,7 +159,7 @@ class _AccountPageState extends State<AccountPage> {
 
       default:
         setState(() {
-          errorMessage = 'Type de compte inconnu';
+          errorMessage = l10n.unknownAccountType;
         });
     }
   }
@@ -177,18 +175,20 @@ class _AccountPageState extends State<AccountPage> {
       isLogin = true;
     });
 
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Déconnexion réussie')));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l10n.logoutSuccess)));
   }
 
   String roleLabel(String role) {
     switch (role.toLowerCase()) {
       case 'admin':
-        return 'Administrateur';
+        return l10n.admin;
       case 'wholesaler':
-        return 'Grossiste';
+      case 'grossiste':
+        return l10n.wholesaler;
       case 'client':
-        return 'Client';
+        return l10n.client;
       default:
         return role;
     }
@@ -208,6 +208,7 @@ class _AccountPageState extends State<AccountPage> {
   }
 
   Widget buildAuthForm() {
+    final strings = l10n;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -219,8 +220,8 @@ class _AccountPageState extends State<AccountPage> {
 
           const SizedBox(height: 12),
 
-          const Text(
-            'Bienvenue sur El Marchi',
+          Text(
+            strings.welcomeToApp,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
           ),
@@ -228,15 +229,15 @@ class _AccountPageState extends State<AccountPage> {
           const SizedBox(height: 25),
 
           SegmentedButton<bool>(
-            segments: const [
+            segments: [
               ButtonSegment(
                 value: true,
-                label: Text('Connexion'),
+                label: Text(strings.signIn),
                 icon: Icon(Icons.login),
               ),
               ButtonSegment(
                 value: false,
-                label: Text('Inscription'),
+                label: Text(strings.signUp),
                 icon: Icon(Icons.person_add),
               ),
             ],
@@ -254,14 +255,14 @@ class _AccountPageState extends State<AccountPage> {
           if (!isLogin) ...[
             buildField(
               controller: fullNameController,
-              label: 'Nom complet',
+              label: strings.fullName,
               icon: Icons.person_outline,
             ),
             const SizedBox(height: 15),
 
             buildField(
               controller: phoneController,
-              label: 'Téléphone',
+              label: strings.phone,
               icon: Icons.phone_outlined,
               keyboardType: TextInputType.phone,
             ),
@@ -270,7 +271,7 @@ class _AccountPageState extends State<AccountPage> {
 
           buildField(
             controller: emailController,
-            label: 'Email',
+            label: strings.email,
             icon: Icons.email_outlined,
             keyboardType: TextInputType.emailAddress,
           ),
@@ -281,7 +282,7 @@ class _AccountPageState extends State<AccountPage> {
             controller: passwordController,
             obscureText: obscurePassword,
             decoration: InputDecoration(
-              labelText: 'Mot de passe',
+              labelText: strings.password,
               prefixIcon: const Icon(Icons.lock_outline),
               border: const OutlineInputBorder(),
               suffixIcon: IconButton(
@@ -299,27 +300,27 @@ class _AccountPageState extends State<AccountPage> {
 
           if (!isLogin) ...[
             const SizedBox(height: 20),
-            const Text(
-              'Je m’inscris en tant que',
+            Text(
+              strings.signUpAs,
               style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
             ),
             const SizedBox(height: 10),
             buildRoleCard(
               'CLIENT',
-              'Client',
-              'J’achète des produits frais',
+              strings.client,
+              strings.buyFreshProducts,
               Icons.shopping_basket_outlined,
             ),
             buildRoleCard(
               'WHOLESALER',
-              'Grossiste',
-              'Je vends mes produits',
+              strings.wholesaler,
+              strings.sellProducts,
               Icons.local_shipping_outlined,
             ),
             buildRoleCard(
               'ADMIN',
-              'Admin',
-              'Je gère la plateforme',
+              strings.admin,
+              strings.managePlatform,
               Icons.admin_panel_settings_outlined,
             ),
             if (selectedRole == 'ADMIN') ...[
@@ -327,8 +328,8 @@ class _AccountPageState extends State<AccountPage> {
               TextField(
                 controller: adminCodeController,
                 obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'Code d’invitation admin',
+                decoration: InputDecoration(
+                  labelText: strings.inviteAdminCode,
                   prefixIcon: Icon(Icons.vpn_key_outlined),
                   border: OutlineInputBorder(),
                 ),
@@ -363,13 +364,13 @@ class _AccountPageState extends State<AccountPage> {
                       strokeWidth: 2,
                     ),
                   )
-                : Text(isLogin ? 'Se connecter' : 'Créer mon compte'),
+                : Text(isLogin ? strings.signInNow : strings.createAccount),
           ),
 
           const SizedBox(height: 20),
 
-          const Text(
-            'Vous pouvez également commander sans créer de compte.',
+          Text(
+            strings.guestCheckout,
             textAlign: TextAlign.center,
             style: TextStyle(color: green, fontWeight: FontWeight.w500),
           ),
@@ -444,6 +445,7 @@ class _AccountPageState extends State<AccountPage> {
   }
 
   Future<void> confirmDeleteAccount() async {
+    final strings = l10n;
     final passwordCtrl = TextEditingController();
     String? dialogError;
     bool deleting = false;
@@ -453,21 +455,20 @@ class _AccountPageState extends State<AccountPage> {
       barrierDismissible: false,
       builder: (dialogContext) => StatefulBuilder(
         builder: (_, setDialogState) => AlertDialog(
-          title: const Text('Supprimer mon compte ?'),
+          title: Text(strings.deleteAccountPrompt),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Vos données personnelles seront effacées et vous ne '
-                'pourrez plus vous connecter. Cette action est irréversible.',
+              Text(
+                strings.deleteAccountWarning,
               ),
               const SizedBox(height: 14),
               TextField(
                 controller: passwordCtrl,
                 obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'Mot de passe pour confirmer',
+                decoration: InputDecoration(
+                  labelText: strings.passwordToConfirm,
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -485,7 +486,7 @@ class _AccountPageState extends State<AccountPage> {
               onPressed: deleting
                   ? null
                   : () => Navigator.pop(dialogContext, false),
-              child: const Text('Annuler'),
+              child: Text(strings.cancel),
             ),
             TextButton(
               onPressed: deleting
@@ -513,8 +514,8 @@ class _AccountPageState extends State<AccountPage> {
                         });
                       }
                     },
-              child: const Text(
-                'Supprimer',
+              child: Text(
+                strings.delete,
                 style: TextStyle(color: Colors.red),
               ),
             ),
@@ -533,7 +534,7 @@ class _AccountPageState extends State<AccountPage> {
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Votre compte a été supprimé')),
+        SnackBar(content: Text(strings.accountDeleted)),
       );
     }
   }
@@ -556,6 +557,7 @@ class _AccountPageState extends State<AccountPage> {
   }
 
   Widget buildProfile() {
+    final strings = l10n;
     final user = currentUser!;
 
     final name = user['full_name']?.toString() ?? '';
@@ -591,30 +593,31 @@ class _AccountPageState extends State<AccountPage> {
 
           const SizedBox(height: 25),
 
-          buildInfoTile(Icons.email_outlined, 'Email', email),
+          buildInfoTile(Icons.email_outlined, strings.email, email),
           buildInfoTile(
             Icons.phone_outlined,
-            'Téléphone',
-            phone.isEmpty ? 'Non renseigné' : phone,
+            strings.phone,
+            phone.isEmpty ? strings.notProvided : phone,
           ),
-          buildInfoTile(Icons.badge_outlined, 'Rôle', roleLabel(role)),
+          buildInfoTile(Icons.badge_outlined, strings.role, roleLabel(role)),
 
           const SizedBox(height: 30),
 
           if (role.toLowerCase() == 'admin')
             ListTile(
               leading: const Icon(Icons.dashboard, color: green),
-              title: const Text('Administration'),
-              subtitle: const Text('Dashboard administrateur'),
+              title: Text(strings.admin),
+              subtitle: Text(strings.adminDashboard),
               trailing: const Icon(Icons.arrow_forward_ios, size: 16),
               onTap: () => navigateByRole(role),
             ),
 
-          if (role.toLowerCase() == 'wholesaler')
+          if (role.toLowerCase() == 'wholesaler' ||
+              role.toLowerCase() == 'grossiste')
             ListTile(
               leading: const Icon(Icons.store, color: green),
-              title: const Text('Espace Grossiste'),
-              subtitle: const Text('Gestion des produits et commandes'),
+              title: Text(strings.wholesalerSpace),
+              subtitle: Text(strings.manageProductsOrders),
               trailing: const Icon(Icons.arrow_forward_ios, size: 16),
               onTap: () => navigateByRole(role),
             ),
@@ -623,15 +626,15 @@ class _AccountPageState extends State<AccountPage> {
 
           ListTile(
             leading: const Icon(Icons.edit_outlined, color: green),
-            title: const Text('Modifier mon profil'),
+            title: Text(strings.editMyProfile),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: openEditProfile,
           ),
 
           ListTile(
             leading: const Icon(Icons.delete_outline, color: Colors.red),
-            title: const Text(
-              'Supprimer mon compte',
+            title: Text(
+              strings.deleteMyAccount,
               style: TextStyle(color: Colors.red),
             ),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
@@ -645,7 +648,7 @@ class _AccountPageState extends State<AccountPage> {
             child: OutlinedButton.icon(
               onPressed: logout,
               icon: const Icon(Icons.logout),
-              label: const Text('Se déconnecter'),
+              label: Text(strings.signOut),
               style: OutlinedButton.styleFrom(
                 foregroundColor: Colors.red,
                 padding: const EdgeInsets.all(15),

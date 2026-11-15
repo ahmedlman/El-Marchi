@@ -1,18 +1,17 @@
-
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 import 'firebase_options.dart';
+import 'l10n/app_localizations.dart';
 import 'screens/home_page.dart';
+import 'services/language_service.dart';
 import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await LanguageService.instance.loadLanguage();
 
   runApp(const ElMarchiApp());
 }
@@ -22,27 +21,18 @@ class ElMarchiApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'El Marchi',
-      theme: buildAppTheme(),
-      supportedLocales: const [
-        Locale('ar'),
-        Locale('fr'),
-        Locale('en'),
-      ],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      localeResolutionCallback: (locale, supported) {
-        for (final l in supported) {
-          if (l.languageCode == locale?.languageCode) return l;
-        }
-        return const Locale('ar');
-      },
-      home: const HomePage(),
+    return AnimatedBuilder(
+      animation: LanguageService.instance,
+      builder: (context, _) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        onGenerateTitle: (context) =>
+            AppLocalizations.of(context)?.appName ?? 'El Marchi',
+        theme: buildAppTheme(),
+        locale: LanguageService.instance.locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: const HomePage(),
+      ),
     );
   }
 }

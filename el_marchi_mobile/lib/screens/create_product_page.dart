@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../api_config.dart';
+import '../l10n/app_localizations.dart';
 import '../models/product.dart';
 import '../services/api_service.dart';
 
@@ -29,6 +30,8 @@ class _CreateProductPageState extends State<CreateProductPage> {
   File? _image;
   bool _isSaving = false;
   String? _errorMessage;
+
+  AppLocalizations get l10n => AppLocalizations.of(context)!;
 
   @override
   void initState() {
@@ -67,14 +70,14 @@ class _CreateProductPageState extends State<CreateProductPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = 'Impossible de sélectionner l’image : $e';
+        _errorMessage = l10n.selectImageError(e.toString());
       });
     }
   }
 
   String? _validateRequiredText(String? value, String label) {
     if ((value ?? '').trim().length < 2) {
-      return '$label doit contenir au moins 2 caractères';
+      return l10n.minTwoChars(label);
     }
     return null;
   }
@@ -82,13 +85,13 @@ class _CreateProductPageState extends State<CreateProductPage> {
   String? _validateNumber(String? value, {required bool mustBePositive}) {
     final number = double.tryParse((value ?? '').trim().replaceAll(',', '.'));
     if (number == null || !number.isFinite) {
-      return 'Saisissez un nombre valide';
+      return l10n.invalidNumber;
     }
     if (mustBePositive && number <= 0) {
-      return 'La valeur doit être supérieure à zéro';
+      return l10n.greaterThanZero;
     }
     if (!mustBePositive && number < 0) {
-      return 'La quantité ne peut pas être négative';
+      return l10n.nonNegative;
     }
     return null;
   }
@@ -160,10 +163,11 @@ class _CreateProductPageState extends State<CreateProductPage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = l10n;
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          widget.product == null ? 'Ajouter un produit' : 'Modifier le produit',
+          widget.product == null ? strings.addProduct : strings.editProduct,
         ),
       ),
       body: Form(
@@ -176,24 +180,28 @@ class _CreateProductPageState extends State<CreateProductPage> {
             TextFormField(
               controller: _nameController,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Nom du produit',
+              decoration: InputDecoration(
+                labelText: strings.productName,
                 border: OutlineInputBorder(),
               ),
-              validator: (value) => _validateRequiredText(value, 'Le nom'),
+              validator: (value) =>
+                  _validateRequiredText(value, strings.productName),
             ),
             const SizedBox(height: 14),
             DropdownButtonFormField<String>(
               initialValue: _category,
-              decoration: const InputDecoration(
-                labelText: 'Catégorie',
+              decoration: InputDecoration(
+                labelText: strings.category,
                 border: OutlineInputBorder(),
               ),
-              items: const [
-                DropdownMenuItem(value: 'vegetables', child: Text('Légumes')),
-                DropdownMenuItem(value: 'fruits', child: Text('Fruits')),
-                DropdownMenuItem(value: 'food', child: Text('Épicerie')),
-                DropdownMenuItem(value: 'other', child: Text('Autre')),
+              items: [
+                DropdownMenuItem(
+                  value: 'vegetables',
+                  child: Text(strings.vegetables),
+                ),
+                DropdownMenuItem(value: 'fruits', child: Text(strings.fruits)),
+                DropdownMenuItem(value: 'food', child: Text(strings.food)),
+                DropdownMenuItem(value: 'other', child: Text(strings.other)),
               ],
               onChanged: _isSaving
                   ? null
@@ -207,8 +215,8 @@ class _CreateProductPageState extends State<CreateProductPage> {
               minLines: 2,
               maxLines: 4,
               maxLength: 2000,
-              decoration: const InputDecoration(
-                labelText: 'Description (facultative)',
+              decoration: InputDecoration(
+                labelText: strings.descriptionOptional,
                 border: OutlineInputBorder(),
                 alignLabelWithHint: true,
               ),
@@ -216,21 +224,24 @@ class _CreateProductPageState extends State<CreateProductPage> {
             const SizedBox(height: 14),
             DropdownButtonFormField<String>(
               initialValue: _unit,
-              decoration: const InputDecoration(
-                labelText: 'Unité de vente',
+              decoration: InputDecoration(
+                labelText: strings.saleUnit,
                 border: OutlineInputBorder(),
               ),
               items: [
                 if (!{'kg', 'g', 'pièce', 'L', 'paquet'}.contains(_unit))
                   DropdownMenuItem(value: _unit, child: Text(_unit)),
-                const DropdownMenuItem(
+                DropdownMenuItem(
                   value: 'kg',
-                  child: Text('Kilogramme (kg)'),
+                  child: Text(strings.kilogram),
                 ),
-                const DropdownMenuItem(value: 'g', child: Text('Gramme (g)')),
-                const DropdownMenuItem(value: 'pièce', child: Text('Pièce')),
-                const DropdownMenuItem(value: 'L', child: Text('Litre (L)')),
-                const DropdownMenuItem(value: 'paquet', child: Text('Paquet')),
+                DropdownMenuItem(value: 'g', child: Text(strings.gram)),
+                DropdownMenuItem(value: 'pièce', child: Text(strings.piece)),
+                DropdownMenuItem(value: 'L', child: Text(strings.liter)),
+                DropdownMenuItem(
+                  value: 'paquet',
+                  child: Text(strings.packageUnit),
+                ),
               ],
               onChanged: _isSaving
                   ? null
@@ -244,8 +255,8 @@ class _CreateProductPageState extends State<CreateProductPage> {
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              decoration: const InputDecoration(
-                labelText: 'Prix par unité (DT)',
+              decoration: InputDecoration(
+                labelText: strings.pricePerUnit,
                 border: OutlineInputBorder(),
               ),
               validator: (value) =>
@@ -257,8 +268,8 @@ class _CreateProductPageState extends State<CreateProductPage> {
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              decoration: const InputDecoration(
-                labelText: 'Quantité disponible',
+              decoration: InputDecoration(
+                labelText: strings.availableQuantity,
                 border: OutlineInputBorder(),
               ),
               validator: (value) =>
@@ -268,11 +279,12 @@ class _CreateProductPageState extends State<CreateProductPage> {
             TextFormField(
               controller: _cityController,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Ville',
+              decoration: InputDecoration(
+                labelText: strings.city,
                 border: OutlineInputBorder(),
               ),
-              validator: (value) => _validateRequiredText(value, 'La ville'),
+              validator: (value) =>
+                  _validateRequiredText(value, strings.city),
             ),
             if (_errorMessage != null) ...[
               const SizedBox(height: 14),
@@ -291,7 +303,7 @@ class _CreateProductPageState extends State<CreateProductPage> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.save_outlined),
-              label: Text(_isSaving ? 'Enregistrement...' : 'Enregistrer'),
+              label: Text(_isSaving ? strings.saving : strings.save),
             ),
           ],
         ),
@@ -300,6 +312,7 @@ class _CreateProductPageState extends State<CreateProductPage> {
   }
 
   Widget _buildImagePicker() {
+    final strings = l10n;
     final existingImageUrl = widget.product?.imageUrl;
 
     return Column(
@@ -329,7 +342,7 @@ class _CreateProductPageState extends State<CreateProductPage> {
           onPressed: _isSaving ? null : _pickImage,
           icon: const Icon(Icons.photo_library_outlined),
           label: Text(
-            _image == null ? 'Choisir une photo' : 'Changer la photo',
+            _image == null ? strings.selectPhoto : strings.changePhoto,
           ),
         ),
       ],

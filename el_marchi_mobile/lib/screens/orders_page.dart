@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/order.dart';
 import '../services/auth_service.dart';
 import '../services/orders_service.dart';
@@ -24,7 +25,7 @@ class OrdersPage extends StatefulWidget {
 class _OrdersPageState extends State<OrdersPage> {
   late Future<List<Order>> future;
 
-  String t(String ar, String fr) => widget.isArabic ? ar : fr;
+  AppLocalizations get l10n => AppLocalizations.of(context)!;
 
   @override
   void initState() {
@@ -47,17 +48,17 @@ class _OrdersPageState extends State<OrdersPage> {
   String statusLabel(String s) {
     switch (s) {
       case 'PENDING':
-        return t('قيد الانتظار', 'En attente');
+        return l10n.statusPending;
       case 'ACCEPTED':
-        return t('مقبولة', 'Acceptée');
+        return l10n.statusAccepted;
       case 'PREPARING':
-        return t('قيد التحضير', 'En préparation');
+        return l10n.statusPreparing;
       case 'COMPLETED':
-        return t('مكتملة', 'Terminée');
+        return l10n.statusCompleted;
       case 'REJECTED':
-        return t('مرفوضة', 'Refusée');
+        return l10n.statusRejected;
       case 'CANCELLED':
-        return t('ملغاة', 'Annulée');
+        return l10n.statusCancelled;
       default:
         return s;
     }
@@ -83,11 +84,11 @@ class _OrdersPageState extends State<OrdersPage> {
   String slotLabel(String s) {
     switch (s) {
       case 'morning':
-        return t('صباحاً', 'Matin');
+        return l10n.morning;
       case 'afternoon':
-        return t('بعد الظهر', 'Après-midi');
+        return l10n.afternoon;
       case 'evening':
-        return t('مساءً', 'Soir');
+        return l10n.evening;
       default:
         return s;
     }
@@ -104,6 +105,7 @@ class _OrdersPageState extends State<OrdersPage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = l10n;
     return FutureBuilder<List<Order>>(
       future: future,
       builder: (context, snap) {
@@ -113,24 +115,18 @@ class _OrdersPageState extends State<OrdersPage> {
         if (snap.error is _NotLoggedIn) {
           return message(
             icon: Icons.lock_outline,
-            title: t(
-              'سجّل الدخول لرؤية طلباتك',
-              'Connectez-vous pour voir vos commandes',
-            ),
-            subtitle: t(
-              'الطلبات بدون حساب لا تظهر هنا.',
-              'Les commandes passées sans compte n’apparaissent pas ici.',
-            ),
-            action: t('تسجيل الدخول', 'Se connecter'),
+            title: strings.signInToViewOrders,
+            subtitle: strings.guestOrdersNotShown,
+            action: strings.signIn,
             onAction: widget.onGoToAccount,
           );
         }
         if (snap.hasError) {
           return message(
             icon: Icons.error_outline,
-            title: t('تعذر تحميل الطلبات', 'Chargement impossible'),
+            title: strings.loadingOrdersFailed,
             subtitle: '${snap.error}'.replaceFirst('Exception: ', ''),
-            action: t('إعادة المحاولة', 'Réessayer'),
+            action: strings.retry,
             onAction: _reload,
           );
         }
@@ -138,8 +134,8 @@ class _OrdersPageState extends State<OrdersPage> {
         if (orders.isEmpty) {
           return message(
             icon: Icons.receipt_long_outlined,
-            title: t('ما عندكش طلبات', 'Aucune commande pour le moment'),
-            subtitle: t('طلباتك ستظهر هنا.', 'Vos commandes apparaîtront ici.'),
+            title: strings.noOrders,
+            subtitle: strings.ordersAppearHere,
           );
         }
 
@@ -150,7 +146,7 @@ class _OrdersPageState extends State<OrdersPage> {
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
             children: [
               Text(
-                t('طلباتي', 'Commandes'),
+                strings.orders,
                 style: const TextStyle(
                   fontSize: 32,
                   fontWeight: FontWeight.w800,
@@ -158,7 +154,7 @@ class _OrdersPageState extends State<OrdersPage> {
               ),
               const SizedBox(height: 4),
               Text(
-                t('تابع حالة طلباتك.', 'Suivez l’état de vos commandes.'),
+                strings.trackOrders,
                 style: const TextStyle(color: AppColors.gold, fontSize: 15),
               ),
               const SizedBox(height: 16),
@@ -291,7 +287,7 @@ class _OrderCardState extends State<_OrderCard> {
             children: [
               Flexible(
                 child: Text(
-                  'N° $number',
+                  '${ow.l10n.order} #$number',
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 19,
@@ -368,7 +364,7 @@ class _OrderCardState extends State<_OrderCard> {
                   ),
                   TextButton(
                     onPressed: _load,
-                    child: Text(ow.t('إعادة المحاولة', 'Réessayer')),
+                    child: Text(ow.l10n.retry),
                   ),
                 ],
               ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 
@@ -45,6 +46,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   Future<void> save() async {
+    final l10n = AppLocalizations.of(context)!;
     FocusScope.of(context).unfocus();
 
     final oldName = widget.user['full_name']?.toString() ?? '';
@@ -53,7 +55,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     final phone = phoneController.text.trim();
 
     if (name.length < 2) {
-      setState(() => errorMessage = 'Le nom est trop court');
+      setState(() => errorMessage = l10n.minTwoChars(l10n.fullName));
       return;
     }
 
@@ -63,7 +65,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
     if (newPasswordController.text.isNotEmpty) {
       if (newPasswordController.text.length < 8) {
-        setState(() => errorMessage = '8 caractères minimum pour le mot de passe');
+        setState(() => errorMessage = l10n.passwordTooShort);
         return;
       }
       changes['current_password'] = currentPasswordController.text;
@@ -86,7 +88,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profil mis à jour')),
+        SnackBar(content: Text(l10n.profileUpdated)),
       );
       Navigator.pop(context, updated);
     } catch (e) {
@@ -100,8 +102,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: const Text('Modifier mon profil')),
+      appBar: AppBar(title: Text(l10n.editMyProfile)),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -109,37 +112,37 @@ class _EditProfilePageState extends State<EditProfilePage> {
           children: [
             TextField(
               controller: nameController,
-              decoration: const InputDecoration(
-                labelText: 'Nom complet',
-                prefixIcon: Icon(Icons.person_outline),
+              decoration: InputDecoration(
+                labelText: l10n.fullName,
+                prefixIcon: const Icon(Icons.person_outline),
               ),
             ),
             const SizedBox(height: 15),
             TextField(
               controller: phoneController,
               keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                labelText: 'Téléphone',
-                prefixIcon: Icon(Icons.phone_outlined),
+              decoration: InputDecoration(
+                labelText: l10n.phone,
+                prefixIcon: const Icon(Icons.phone_outlined),
               ),
             ),
             const SizedBox(height: 25),
-            const Text(
-              'Changer le mot de passe',
+            Text(
+              l10n.changePassword,
               style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
             ),
             const SizedBox(height: 4),
-            const Text(
-              'Laissez vide pour garder le mot de passe actuel.',
+            Text(
+              l10n.leavePasswordBlank,
               style: TextStyle(color: AppColors.mute, fontSize: 12),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: currentPasswordController,
               obscureText: obscure,
-              decoration: const InputDecoration(
-                labelText: 'Mot de passe actuel',
-                prefixIcon: Icon(Icons.lock_outline),
+              decoration: InputDecoration(
+                labelText: l10n.currentPassword,
+                prefixIcon: const Icon(Icons.lock_outline),
               ),
             ),
             const SizedBox(height: 15),
@@ -147,7 +150,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
               controller: newPasswordController,
               obscureText: obscure,
               decoration: InputDecoration(
-                labelText: 'Nouveau mot de passe',
+                labelText: l10n.newPassword,
                 prefixIcon: const Icon(Icons.lock_reset),
                 suffixIcon: IconButton(
                   icon: Icon(
@@ -174,7 +177,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       width: 22,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Enregistrer'),
+                  : Text(l10n.save),
             ),
           ],
         ),

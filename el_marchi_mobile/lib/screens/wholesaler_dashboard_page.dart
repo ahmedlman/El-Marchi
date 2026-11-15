@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../services/auth_service.dart';
 import 'wholesaler_products_page.dart';
 
@@ -18,6 +19,7 @@ class _WholesalerDashboardPageState extends State<WholesalerDashboardPage> {
   Map<String, dynamic>? currentUser;
 
   static const green = Color(0xFFF5B82E);
+  AppLocalizations get l10n => AppLocalizations.of(context)!;
 
   @override
   void initState() {
@@ -30,13 +32,14 @@ class _WholesalerDashboardPageState extends State<WholesalerDashboardPage> {
       final loggedIn = await AuthService.isLoggedIn();
 
       if (!loggedIn) {
-        throw Exception('Veuillez vous connecter.');
+        throw Exception(l10n.loginRequired);
       }
 
       final user = await AuthService.getMe();
 
-      if (user['role']?.toString().toLowerCase() != 'wholesaler') {
-        throw Exception('Accès réservé au grossiste.');
+      if (user['role']?.toString().toLowerCase() != 'wholesaler' &&
+          user['role']?.toString().toLowerCase() != 'grossiste') {
+        throw Exception(l10n.wholesalerOnly);
       }
 
       if (!mounted) return;
@@ -58,6 +61,7 @@ class _WholesalerDashboardPageState extends State<WholesalerDashboardPage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = l10n;
     if (isLoading) {
       return const Scaffold(
         body: Center(child: CircularProgressIndicator(color: green)),
@@ -66,7 +70,7 @@ class _WholesalerDashboardPageState extends State<WholesalerDashboardPage> {
 
     if (!isWholesaler) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Espace Grossiste')),
+        appBar: AppBar(title: Text(strings.wholesalerSpace)),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -76,13 +80,13 @@ class _WholesalerDashboardPageState extends State<WholesalerDashboardPage> {
                 const Icon(Icons.lock_outline, size: 65, color: Colors.red),
                 const SizedBox(height: 15),
                 Text(
-                  errorMessage ?? 'Accès refusé',
+                  errorMessage ?? strings.accessDenied,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 20),
                 ElevatedButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Retour'),
+                  child: Text(strings.back),
                 ),
               ],
             ),
@@ -93,7 +97,7 @@ class _WholesalerDashboardPageState extends State<WholesalerDashboardPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Espace Grossiste'),
+        title: Text(strings.wholesalerDashboard),
         backgroundColor: green,
         foregroundColor: Color(0xFF1F1D18),
       ),
@@ -103,14 +107,14 @@ class _WholesalerDashboardPageState extends State<WholesalerDashboardPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Bienvenue ${currentUser?['full_name'] ?? ''}',
+              '${strings.welcome} ${currentUser?['full_name'] ?? ''}',
               style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
 
             const SizedBox(height: 8),
 
-            const Text(
-              'Gérez votre activité sur El Marchi.',
+            Text(
+              strings.manageYourBusiness,
               style: TextStyle(color: Colors.grey),
             ),
 
@@ -118,8 +122,8 @@ class _WholesalerDashboardPageState extends State<WholesalerDashboardPage> {
 
            dashboardCard(
   icon: Icons.inventory_2_outlined,
-  title: 'Mes produits',
-  subtitle: 'Ajouter et gérer vos produits',
+  title: strings.myProducts,
+  subtitle: strings.addAndManageProducts,
   onTap: () {
     Navigator.push(
       context,
@@ -133,8 +137,8 @@ class _WholesalerDashboardPageState extends State<WholesalerDashboardPage> {
 
             dashboardCard(
               icon: Icons.shopping_bag_outlined,
-              title: 'Mes commandes',
-              subtitle: 'Consulter les commandes clients',
+              title: strings.orders,
+              subtitle: strings.viewCustomerOrders,
               onTap: () {
                 // Orders management à connecter.
               },
@@ -142,8 +146,8 @@ class _WholesalerDashboardPageState extends State<WholesalerDashboardPage> {
 
             dashboardCard(
               icon: Icons.bar_chart,
-              title: 'Statistiques',
-              subtitle: 'Suivre votre activité',
+              title: strings.statistics,
+              subtitle: strings.followActivity,
               onTap: () {
                 // Statistics à connecter.
               },
@@ -151,8 +155,8 @@ class _WholesalerDashboardPageState extends State<WholesalerDashboardPage> {
 
             dashboardCard(
               icon: Icons.person_outline,
-              title: 'Mon profil',
-              subtitle: 'Informations du grossiste',
+              title: strings.myProfile,
+              subtitle: strings.wholesalerInformation,
               onTap: () {
                 // Profile à connecter.
               },

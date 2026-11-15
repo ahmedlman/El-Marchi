@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/product.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
@@ -50,8 +51,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
   String? userPhone;
 
   bool get ar => widget.isArabic;
-
-  String t(String a, String f) => ar ? a : f;
+  AppLocalizations get l10n => AppLocalizations.of(context)!;
 
   void _showLocationMessage(String message, {bool failed = false}) {
     if (!mounted) return;
@@ -137,13 +137,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
 
       if (!serviceEnabled) {
-        _showLocationMessage(
-          t(
-            'فعّل خدمة الموقع في هاتفك ثم أعد المحاولة.',
-            'Activez la localisation de votre téléphone puis réessayez.',
-          ),
-          failed: true,
-        );
+        _showLocationMessage(l10n.locationServiceDisabled, failed: true);
         return;
       }
 
@@ -154,25 +148,13 @@ class _CheckoutPageState extends State<CheckoutPage> {
       }
 
       if (permission == LocationPermission.deniedForever) {
-        _showLocationMessage(
-          t(
-            'اسمح للتطبيق باستخدام موقعك من إعدادات التطبيق.',
-            'Autorisez la localisation dans les paramètres de l’application.',
-          ),
-          failed: true,
-        );
+        _showLocationMessage(l10n.locationPermissionSettings, failed: true);
         return;
       }
 
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.unableToDetermine) {
-        _showLocationMessage(
-          t(
-            'اسمح بالوصول إلى موقعك لتحديد مكان التوصيل.',
-            'Autorisez l’accès à votre position pour la livraison.',
-          ),
-          failed: true,
-        );
+        _showLocationMessage(l10n.locationPermissionRequired, failed: true);
         return;
       }
 
@@ -189,42 +171,16 @@ class _CheckoutPageState extends State<CheckoutPage> {
         currentPosition = position;
       });
 
-      _showLocationMessage(
-        t('تم تحديد موقعك بنجاح', 'Position détectée avec succès'),
-      );
+      _showLocationMessage(l10n.locationSuccess);
     } on TimeoutException {
-      _showLocationMessage(
-        t(
-          'تعذر تحديد الموقع في الوقت المناسب. تحقق من GPS وأعد المحاولة.',
-          'Délai dépassé. Vérifiez le GPS et réessayez.',
-        ),
-        failed: true,
-      );
+      _showLocationMessage(l10n.locationTimeout, failed: true);
     } on LocationServiceDisabledException {
-      _showLocationMessage(
-        t(
-          'فعّل خدمة الموقع في هاتفك ثم أعد المحاولة.',
-          'Activez la localisation de votre téléphone puis réessayez.',
-        ),
-        failed: true,
-      );
+      _showLocationMessage(l10n.locationServiceDisabled, failed: true);
     } on PermissionDeniedException {
-      _showLocationMessage(
-        t(
-          'اسمح بالوصول إلى موقعك لتحديد مكان التوصيل.',
-          'Autorisez l’accès à votre position pour la livraison.',
-        ),
-        failed: true,
-      );
+      _showLocationMessage(l10n.locationPermissionRequired, failed: true);
     } catch (e) {
       debugPrint('Location detection failed: $e');
-      _showLocationMessage(
-        t(
-          'تعذر تحديد الموقع. تحقق من GPS والصلاحيات.',
-          'Impossible de détecter votre position. Vérifiez le GPS et les permissions.',
-        ),
-        failed: true,
-      );
+      _showLocationMessage(l10n.locationError, failed: true);
     } finally {
       if (mounted) {
         setState(() => isGettingLocation = false);
@@ -269,7 +225,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
           validator:
               validator ??
               (value) => value == null || value.trim().isEmpty
-                  ? t('هذا الحقل إجباري', 'Champ obligatoire')
+              ? l10n.requiredField
                   : null,
           decoration: InputDecoration(
             hintText: hint,
@@ -298,10 +254,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            t(
-              'تعذر التحقق من حسابك. تحقق من الإنترنت وأعد المحاولة.',
-              'Impossible de vérifier votre compte. Vérifiez Internet et réessayez.',
-            ),
+            l10n.accountVerificationFailed,
           ),
         ),
       );
@@ -312,10 +265,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            t(
-              'حساب التاجر لا يمكنه الشراء من هذه الصفحة',
-              'Un compte grossiste ne peut pas commander depuis cette page.',
-            ),
+            l10n.wholesalerCannotOrder,
           ),
         ),
       );
@@ -328,10 +278,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            t(
-              'يجب تحديد موقعك GPS قبل تأكيد الطلبية',
-              'Vous devez détecter votre position GPS avant de confirmer.',
-            ),
+            l10n.gpsRequired,
           ),
         ),
       );
@@ -342,10 +289,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            t(
-              'الحد الأدنى للطلبية هو 10.100 د',
-              'Le montant minimum est de 10.100 DT',
-            ),
+            l10n.minimumOrderAmount,
           ),
         ),
       );
@@ -396,19 +340,16 @@ class _CheckoutPageState extends State<CheckoutPage> {
               size: 55,
             ),
             title: Text(
-              t('تم إرسال الطلبية بنجاح!', 'Commande envoyée avec succès !'),
+              l10n.orderSent,
             ),
             content: Text(
-              t(
-                'وصلت طلبيتك بنجاح. سيتم التواصل معك لتأكيد التوصيل.',
-                'Votre commande a bien été envoyée. Nous vous contacterons pour confirmer la livraison.',
-              ),
+              l10n.deliveryConfirmation,
               textAlign: TextAlign.center,
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext),
-                child: Text(t('حسناً', 'Terminer')),
+                child: Text(l10n.done),
               ),
             ],
           );
@@ -427,10 +368,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            t(
-              'فشل إرسال الطلبية. حاول مرة أخرى.',
-              'Échec de l’envoi de la commande. Veuillez réessayer.',
-            ),
+            l10n.orderFailed,
           ),
           duration: const Duration(seconds: 5),
         ),
@@ -444,13 +382,14 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = l10n;
     return Directionality(
       textDirection: ar ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         backgroundColor: const Color(0xFFFFFDF8),
         appBar: AppBar(
           title: Text(
-            t('تأكيد الطلب', 'Finaliser la commande'),
+            strings.checkout,
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           backgroundColor: const Color(0xFFFFFDF8),
@@ -463,7 +402,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
             padding: const EdgeInsets.all(20),
             children: [
               Text(
-                t('معلومات التوصيل', 'Informations de livraison'),
+                strings.deliveryInformation,
                 style: const TextStyle(
                   fontSize: 19,
                   fontWeight: FontWeight.w900,
@@ -485,10 +424,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        t(
-                          'تعذر التحقق من حسابك. تحقق من الإنترنت وأعد المحاولة.',
-                          'Impossible de vérifier votre compte. Vérifiez Internet et réessayez.',
-                        ),
+                        strings.accountVerificationFailed,
                         style: const TextStyle(
                           color: Colors.red,
                           fontWeight: FontWeight.bold,
@@ -498,7 +434,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                       OutlinedButton.icon(
                         onPressed: isCheckingAuth ? null : _loadUser,
                         icon: const Icon(Icons.refresh),
-                        label: Text(t('إعادة المحاولة', 'Réessayer')),
+                        label: Text(strings.retry),
                       ),
                     ],
                   ),
@@ -526,7 +462,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            t('معلومات حسابك', 'Votre compte'),
+                            strings.yourAccount,
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                         ],
@@ -546,22 +482,22 @@ class _CheckoutPageState extends State<CheckoutPage> {
               // Name + phone (guests only)
               if (!isAuthenticated) ...[
                 buildField(
-                  label: t('الاسم الكامل', 'Nom complet'),
-                  hint: t('أدخل اسمك', 'Votre nom complet'),
+                  label: strings.fullName,
+                  hint: strings.enterYourName,
                   controller: nameController,
                 ),
                 buildField(
-                  label: t('رقم الهاتف', 'Téléphone'),
+                  label: strings.phoneNumber,
                   hint: 'Ex: 20 123 456',
                   controller: phoneController,
                   keyboard: TextInputType.phone,
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return t('رقم الهاتف إجباري', 'Téléphone obligatoire');
+                      return strings.phoneRequired;
                     }
 
                     if (!RegExp(r'^[0-9+\s]{8,15}$').hasMatch(value.trim())) {
-                      return t('رقم الهاتف غير صالح', 'Numéro invalide');
+                      return strings.phoneInvalid;
                     }
 
                     return null;
@@ -570,17 +506,14 @@ class _CheckoutPageState extends State<CheckoutPage> {
               ],
 
               buildField(
-                label: t('المدينة / الولاية', 'Ville / Gouvernorat'),
-                hint: t('مثال: تونس', 'Ex: Tunis'),
+                label: strings.cityGovernorate,
+                hint: strings.exampleTunis,
                 controller: cityController,
               ),
 
               buildField(
-                label: t('العنوان بالتفصيل', 'Adresse détaillée'),
-                hint: t(
-                  'الشارع، رقم المنزل، المنطقة...',
-                  'Rue, numéro, quartier...',
-                ),
+                label: strings.detailedAddress,
+                hint: strings.streetAddressHint,
                 controller: addressController,
                 maxLines: 2,
               ),
@@ -607,7 +540,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            t('موقع التوصيل GPS', 'Position GPS de livraison'),
+                            strings.deliveryGPS,
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                         ),
@@ -632,8 +565,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
                             : const Icon(Icons.my_location),
                         label: Text(
                           isGettingLocation
-                              ? t('جاري تحديد الموقع...', 'Localisation...')
-                              : t('تحديد موقعي', 'Détecter ma position'),
+                              ? strings.detectingLocation
+                              : strings.detectMyLocation,
                         ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFFF5B82E),
@@ -644,20 +577,17 @@ class _CheckoutPageState extends State<CheckoutPage> {
                     if (currentPosition != null) ...[
                       const SizedBox(height: 12),
                       Text(
-                        'Latitude: ${currentPosition!.latitude}',
+                        '${strings.latitude}: ${currentPosition!.latitude}',
                         textDirection: TextDirection.ltr,
                       ),
                       Text(
-                        'Longitude: ${currentPosition!.longitude}',
+                        '${strings.longitude}: ${currentPosition!.longitude}',
                         textDirection: TextDirection.ltr,
                       ),
                     ] else ...[
                       const SizedBox(height: 10),
                       Text(
-                        t(
-                          'الموقع غير محدد - GPS إجباري',
-                          'Position non détectée - GPS obligatoire',
-                        ),
+                        strings.locationNotDetected,
                         style: const TextStyle(
                           color: Colors.red,
                           fontWeight: FontWeight.bold,
@@ -669,7 +599,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
               ),
 
               Text(
-                t('موعد التوصيل', 'Créneau de livraison'),
+                strings.deliveryTime,
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 10),
@@ -686,15 +616,15 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 items: [
                   DropdownMenuItem(
                     value: 'morning',
-                    child: Text(t('الصباح', 'Matin')),
+                    child: Text(strings.morning),
                   ),
                   DropdownMenuItem(
                     value: 'afternoon',
-                    child: Text(t('بعد الظهر', 'Après-midi')),
+                    child: Text(strings.afternoon),
                   ),
                   DropdownMenuItem(
                     value: 'evening',
-                    child: Text(t('المساء', 'Soir')),
+                    child: Text(strings.evening),
                   ),
                 ],
                 onChanged: (value) {
@@ -707,8 +637,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
               const SizedBox(height: 20),
 
               buildField(
-                label: t('ملاحظات إضافية (اختياري)', 'Note (facultatif)'),
-                hint: t('معلومات إضافية للتوصيل', 'Instructions de livraison'),
+                label: strings.optionalNote,
+                hint: strings.deliveryInstructions,
                 controller: noteController,
                 maxLines: 3,
                 validator: (_) => null,
@@ -736,11 +666,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            t('الدفع عند الاستلام', 'Paiement à la livraison'),
+                            strings.cashOnDelivery,
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                           Text(
-                            t('Cash on Delivery', 'Paiement en espèces'),
+                            strings.cashPayment,
                             style: const TextStyle(
                               fontSize: 11,
                               color: Colors.grey,
@@ -767,7 +697,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   children: [
                     Row(
                       children: [
-                        Text(t('عدد المنتجات', 'Articles')),
+                        Text(strings.itemCount),
                         const Spacer(),
                         Text('${widget.cart.values.fold(0, (a, b) => a + b)}'),
                       ],
@@ -777,7 +707,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                     Row(
                       children: [
                         Text(
-                          t('المجموع النهائي', 'Total à payer'),
+                          strings.totalToPay,
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                         const Spacer(),
@@ -812,13 +742,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   ),
                   child: Text(
                     isCheckingAuth
-                        ? t(
-                            'جاري التحقق من الحساب...',
-                            'Vérification du compte...',
-                          )
+                        ? strings.checkingAccount
                         : isSubmitting
-                        ? t('جاري إرسال الطلبية...', 'Envoi en cours...')
-                        : t('تأكيد الطلب الآن', 'Confirmer la commande'),
+                        ? strings.sendingOrder
+                        : strings.confirmNow,
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,

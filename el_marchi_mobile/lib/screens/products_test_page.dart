@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/product.dart';
 import '../services/api_service.dart';
 
@@ -21,8 +22,9 @@ class _ProductsTestPageState extends State<ProductsTestPage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: const Text('Produits El Marchi')),
+      appBar: AppBar(title: Text('${strings.products} ${strings.appName}')),
       body: FutureBuilder<List<Product>>(
         future: productsFuture,
         builder: (context, snapshot) {
@@ -31,13 +33,13 @@ class _ProductsTestPageState extends State<ProductsTestPage> {
           }
 
           if (snapshot.hasError) {
-            return Center(child: Text('Erreur: ${snapshot.error}'));
+            return Center(child: Text('${strings.error}: ${snapshot.error}'));
           }
 
           final products = snapshot.data ?? [];
 
           if (products.isEmpty) {
-            return const Center(child: Text('Aucun produit disponible'));
+            return Center(child: Text(strings.noProducts));
           }
 
           return ListView.builder(
@@ -55,7 +57,7 @@ class _ProductsTestPageState extends State<ProductsTestPage> {
                   title: Text(product.nameFr),
                   subtitle: Text(
                     '${product.price.toStringAsFixed(3)} DT / ${product.unit}\n'
-                    'Stock: ${product.availableQuantity}',
+                    '${strings.stockLabel}: ${product.availableQuantity}',
                   ),
                   isThreeLine: true,
                 ),

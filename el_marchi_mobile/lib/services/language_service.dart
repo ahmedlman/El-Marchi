@@ -8,12 +8,19 @@ class LanguageService extends ChangeNotifier {
 
   static const String _languageKey = 'app_language';
 
-  Locale _locale = const Locale('tn');
+  Locale _locale = const Locale('ar', 'TN');
 
   Locale get locale => _locale;
 
-  bool get isArabic =>
-      _locale.languageCode == 'ar' || _locale.languageCode == 'tn';
+  bool get isArabic => _locale.languageCode == 'ar';
+
+  Locale _localeFor(String languageCode) => switch (languageCode) {
+    'tn' => const Locale('ar', 'TN'),
+    'ar' => const Locale('ar'),
+    'fr' => const Locale('fr'),
+    'en' => const Locale('en'),
+    _ => _locale,
+  };
 
   Future<void> loadLanguage() async {
     final prefs = await SharedPreferences.getInstance();
@@ -21,7 +28,7 @@ class LanguageService extends ChangeNotifier {
 
     if (savedLanguage != null &&
         ['ar', 'tn', 'fr', 'en'].contains(savedLanguage)) {
-      _locale = Locale(savedLanguage);
+      _locale = _localeFor(savedLanguage);
     }
 
     notifyListeners();
@@ -32,7 +39,7 @@ class LanguageService extends ChangeNotifier {
       return;
     }
 
-    _locale = Locale(languageCode);
+    _locale = _localeFor(languageCode);
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_languageKey, languageCode);

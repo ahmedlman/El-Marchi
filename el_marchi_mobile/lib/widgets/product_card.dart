@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/product.dart';
 import '../theme/app_theme.dart';
 
@@ -17,6 +18,8 @@ class ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return Card(
       elevation: 2,
       clipBehavior: Clip.antiAlias,
@@ -34,7 +37,7 @@ class ProductCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    product.nameFr,
+                    isArabic ? product.nameAr : product.nameFr,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -59,7 +62,7 @@ class ProductCard extends StatelessWidget {
                     child: ElevatedButton.icon(
                       onPressed: onAddToCart,
                       icon: const Icon(Icons.add_shopping_cart, size: 18),
-                      label: const Text('Ajouter'),
+                      label: Text(l10n.addToCart),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.green,
                         foregroundColor: Colors.white,
