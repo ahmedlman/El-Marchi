@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api_config.dart';
 import '../models/product.dart';
 import '../services/api_service.dart';
+import 'create_product_page.dart';
 
 class WholesalerProductsPage extends StatefulWidget {
   const WholesalerProductsPage({super.key});
@@ -27,6 +28,20 @@ class _WholesalerProductsPageState extends State<WholesalerProductsPage> {
     });
   }
 
+  Future<void> openCreateProduct() async {
+    final created = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => const CreateProductPage()),
+    );
+
+    if (created != true || !mounted) return;
+
+    reloadProducts();
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Produit ajouté avec succès')));
+  }
+
   String getImageUrl(String imageUrl) {
     return Uri.parse(ApiConfig.serverUrl).resolve(imageUrl).toString();
   }
@@ -44,9 +59,7 @@ class _WholesalerProductsPageState extends State<WholesalerProductsPage> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          // Ajouter produit - prochaine étape.
-        },
+        onPressed: openCreateProduct,
         icon: const Icon(Icons.add),
         label: const Text('Ajouter'),
       ),
