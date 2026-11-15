@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'home_page.dart';
 import '../services/auth_service.dart';
-import 'wholesaler_dashboard_page.dart';
-
-import 'admin_dashboard_page.dart';
 import 'edit_profile_page.dart';
+import 'role_navigation.dart';
 
 class AccountPage extends StatefulWidget {
   const AccountPage({super.key});
@@ -141,26 +139,18 @@ class _AccountPageState extends State<AccountPage> {
   void navigateByRole(String role) {
     switch (role.toLowerCase()) {
       case 'admin':
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (_) => const AdminDashboardPage()),
-          (route) => false,
-        );
-        break;
-
       case 'wholesaler':
-        Navigator.pushAndRemoveUntil(
+      case 'grossiste':
+        Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const WholesalerDashboardPage()),
-          (route) => false,
+          MaterialPageRoute(builder: (_) => MainShell(role: role)),
         );
         break;
 
       case 'client':
-        Navigator.pushAndRemoveUntil(
+        Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => const HomePage()),
-          (route) => false,
         );
         break;
 
@@ -612,12 +602,7 @@ class _AccountPageState extends State<AccountPage> {
               title: const Text('Administration'),
               subtitle: const Text('Dashboard administrateur'),
               trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AdminDashboardPage()),
-                );
-              },
+              onTap: () => navigateByRole(role),
             ),
 
           if (role.toLowerCase() == 'wholesaler')
@@ -626,14 +611,7 @@ class _AccountPageState extends State<AccountPage> {
               title: const Text('Espace Grossiste'),
               subtitle: const Text('Gestion des produits et commandes'),
               trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const WholesalerDashboardPage(),
-                  ),
-                );
-              },
+              onTap: () => navigateByRole(role),
             ),
 
           const SizedBox(height: 10),
