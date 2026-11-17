@@ -57,57 +57,55 @@ class ApiService {
         .toList();
   }
 
-static Future<List<Product>> getMyProducts() async {
-  final token = await AuthService.getToken();
+  static Future<List<Product>> getMyProducts() async {
+    final token = await AuthService.getToken();
 
-  if (token == null || token.isEmpty) {
-    throw Exception('Authentication required');
-  }
-
-  final uri = Uri.parse('$baseUrl/products/my');
-
-  try {
-    final response = await http
-        .get(
-          uri,
-          headers: {
-            'Accept': 'application/json',
-            'Authorization': 'Bearer $token',
-          },
-        )
-        .timeout(const Duration(seconds: 20));
-
-    debugPrint('API GET MY PRODUCTS: $uri');
-    debugPrint('API STATUS: ${response.statusCode}');
-    debugPrint('API BODY: ${response.body}');
-
-    if (response.statusCode != 200) {
-      final data = jsonDecode(response.body);
-      final message = data is Map
-          ? data['detail']?.toString() ?? response.body
-          : response.body;
-
-      throw Exception(message);
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication required');
     }
 
-    final decoded = jsonDecode(response.body);
+    final uri = Uri.parse('$baseUrl/products/my');
 
-    if (decoded is! List) {
-      throw Exception('Invalid products response format');
+    try {
+      final response = await http
+          .get(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(const Duration(seconds: 20));
+
+      debugPrint('API GET MY PRODUCTS: $uri');
+      debugPrint('API STATUS: ${response.statusCode}');
+      debugPrint('API BODY: ${response.body}');
+
+      if (response.statusCode != 200) {
+        final data = jsonDecode(response.body);
+        final message = data is Map
+            ? data['detail']?.toString() ?? response.body
+            : response.body;
+
+        throw Exception(message);
+      }
+
+      final decoded = jsonDecode(response.body);
+
+      if (decoded is! List) {
+        throw Exception('Invalid products response format');
+      }
+
+      return decoded.map((json) => Product.fromJson(json)).toList();
+    } on TimeoutException {
+      throw Exception('Server timeout. Please try again.');
+    } on FormatException {
+      throw Exception('Invalid JSON response from server.');
+    } catch (e) {
+      debugPrint('API GET MY PRODUCTS ERROR: $e');
+      rethrow;
     }
-
-    return decoded
-        .map((json) => Product.fromJson(json))
-        .toList();
-  } on TimeoutException {
-    throw Exception('Server timeout. Please try again.');
-  } on FormatException {
-    throw Exception('Invalid JSON response from server.');
-  } catch (e) {
-    debugPrint('API GET MY PRODUCTS ERROR: $e');
-    rethrow;
   }
-}
 
   static Future<Product> createProduct({
     required String name,
@@ -243,38 +241,6 @@ static Future<List<Product>> getMyProducts() async {
       debugPrint('API UPDATE PRODUCT ERROR: $e');
       rethrow;
     }
-  }
-
-  static Future<List<dynamic>> createGuestOrder({
-    required String fullName,
-    required String phone,
-    required String city,
-    required String address,
-    required String deliverySlot,
-    String? note,
-    required Map<Product, int> cart,
-    required double latitude,
-    required double longitude,
-  }) async {
-    _validateCoordinates(latitude, longitude);
-
-    final items = cart.entries
-        .map((entry) => {'product_id': entry.key.id, 'quantity': entry.value})
-        .toList();
-
-    final body = {
-      'full_name': fullName,
-      'phone': phone,
-      'delivery_city': city,
-      'delivery_address': address,
-      'delivery_slot': deliverySlot,
-      'note': note,
-      'delivery_latitude': latitude,
-      'delivery_longitude': longitude,
-      'items': items,
-    };
-
-    return _post('/orders/guest', body);
   }
 
   static Future<List<dynamic>> createAuthenticatedOrder({

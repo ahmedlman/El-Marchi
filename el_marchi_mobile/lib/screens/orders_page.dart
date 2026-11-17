@@ -116,7 +116,7 @@ class _OrdersPageState extends State<OrdersPage> {
           return message(
             icon: Icons.lock_outline,
             title: strings.signInToViewOrders,
-            subtitle: strings.guestOrdersNotShown,
+            subtitle: strings.loginRequired,
             action: strings.signIn,
             onAction: widget.onGoToAccount,
           );
@@ -362,10 +362,7 @@ class _OrderCardState extends State<_OrderCard> {
                     error!,
                     style: const TextStyle(color: Color(0xFFD64545)),
                   ),
-                  TextButton(
-                    onPressed: _load,
-                    child: Text(ow.l10n.retry),
-                  ),
+                  TextButton(onPressed: _load, child: Text(ow.l10n.retry)),
                 ],
               ),
             for (final i in items)

@@ -315,9 +315,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get inviteAdminCode => 'Code d’invitation admin';
 
   @override
-  String get guestCheckout => 'Vous pouvez également commander sans créer de compte.';
-
-  @override
   String get logoutSuccess => 'Déconnexion réussie';
 
   @override
@@ -394,9 +391,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get signInToViewOrders => 'Connectez-vous pour voir vos commandes';
-
-  @override
-  String get guestOrdersNotShown => 'Les commandes passées sans compte n’apparaissent pas ici.';
 
   @override
   String get loadingOrdersFailed => 'Impossible de charger les commandes';

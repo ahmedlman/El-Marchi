@@ -315,9 +315,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get inviteAdminCode => 'رمز دعوة المدير';
 
   @override
-  String get guestCheckout => 'يمكنك أيضاً الطلب دون إنشاء حساب.';
-
-  @override
   String get logoutSuccess => 'تم تسجيل الخروج بنجاح';
 
   @override
@@ -394,9 +391,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get signInToViewOrders => 'سجّل الدخول لرؤية طلباتك';
-
-  @override
-  String get guestOrdersNotShown => 'الطلبات بدون حساب لا تظهر هنا.';
 
   @override
   String get loadingOrdersFailed => 'تعذر تحميل الطلبات';
@@ -960,9 +954,6 @@ class AppLocalizationsArTn extends AppLocalizationsAr {
   String get inviteAdminCode => 'رمز دعوة المسؤول';
 
   @override
-  String get guestCheckout => 'تنجم زادة تطلب من غير ما تعمل حساب.';
-
-  @override
   String get logoutSuccess => 'خرجت من الحساب بنجاح';
 
   @override
@@ -1039,9 +1030,6 @@ class AppLocalizationsArTn extends AppLocalizationsAr {
 
   @override
   String get signInToViewOrders => 'ادخل باش تشوف طلبياتك';
-
-  @override
-  String get guestOrdersNotShown => 'الطلبيات من غير حساب ما تظهرش هنا.';
 
   @override
   String get loadingOrdersFailed => 'ما نجّمش نحمّل الطلبيات';

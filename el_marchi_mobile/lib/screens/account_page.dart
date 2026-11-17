@@ -7,7 +7,10 @@ import 'edit_profile_page.dart';
 import 'role_navigation.dart';
 
 class AccountPage extends StatefulWidget {
-  const AccountPage({super.key});
+  final ValueChanged<Map<String, dynamic>>? onAuthenticated;
+  final VoidCallback? onSignedOut;
+
+  const AccountPage({super.key, this.onAuthenticated, this.onSignedOut});
 
   @override
   State<AccountPage> createState() => _AccountPageState();
@@ -15,13 +18,8 @@ class AccountPage extends StatefulWidget {
 
 class _AccountPageState extends State<AccountPage> {
   final fullNameController = TextEditingController();
-  final emailController = TextEditingController();
   final phoneController = TextEditingController();
   final passwordController = TextEditingController();
-  final adminCodeController = TextEditingController();
-
-  // Role chosen on the register form: CLIENT | WHOLESALER | ADMIN
-  String selectedRole = 'CLIENT';
 
   bool isLogin = true;
   bool obscurePassword = true;
@@ -43,10 +41,8 @@ class _AccountPageState extends State<AccountPage> {
   @override
   void dispose() {
     fullNameController.dispose();
-    emailController.dispose();
     phoneController.dispose();
     passwordController.dispose();
-    adminCodeController.dispose();
     super.dispose();
   }
 
@@ -85,7 +81,7 @@ class _AccountPageState extends State<AccountPage> {
     try {
       if (isLogin) {
         await AuthService.login(
-          email: emailController.text.trim(),
+          phone: phoneController.text.trim(),
           password: passwordController.text,
         );
 
@@ -97,20 +93,19 @@ class _AccountPageState extends State<AccountPage> {
           currentUser = user;
         });
 
-        final role = user['role']?.toString().toLowerCase();
-        if (role == 'wholesaler' || role == 'grossiste') {
-          navigateByRole(role!);
+        if (widget.onAuthenticated != null) {
+          widget.onAuthenticated!(user);
+        } else {
+          final role = user['role']?.toString().toLowerCase();
+          if (role == 'wholesaler' || role == 'grossiste' || role == 'admin') {
+            navigateByRole(role!);
+          }
         }
       } else {
         await AuthService.register(
           fullName: fullNameController.text.trim(),
-          email: emailController.text.trim(),
-          phone: phoneController.text.trim().isEmpty
-              ? null
-              : phoneController.text.trim(),
+          phone: phoneController.text.trim(),
           password: passwordController.text,
-          role: selectedRole,
-          adminCode: adminCodeController.text.trim(),
         );
 
         if (!mounted) return;
@@ -120,9 +115,8 @@ class _AccountPageState extends State<AccountPage> {
           passwordController.clear();
         });
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.accountCreated)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.accountCreated)));
       }
     } catch (e) {
       if (!mounted) return;
@@ -175,9 +169,10 @@ class _AccountPageState extends State<AccountPage> {
       isLogin = true;
     });
 
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(l10n.logoutSuccess)));
+    widget.onSignedOut?.call();
+
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.logoutSuccess)));
   }
 
   String roleLabel(String role) {
@@ -216,7 +211,18 @@ class _AccountPageState extends State<AccountPage> {
         children: [
           const SizedBox(height: 20),
 
-          const Icon(Icons.account_circle, size: 85, color: green),
+          Center(
+            child: Container(
+              width: 132,
+              height: 132,
+              decoration: const BoxDecoration(
+                color: Color(0xFFFFFDF8),
+                shape: BoxShape.circle,
+              ),
+              padding: const EdgeInsets.all(20),
+              child: Image.asset('assets/brand/el_marchi_app_icon.png'),
+            ),
+          ),
 
           const SizedBox(height: 12),
 
@@ -259,21 +265,13 @@ class _AccountPageState extends State<AccountPage> {
               icon: Icons.person_outline,
             ),
             const SizedBox(height: 15),
-
-            buildField(
-              controller: phoneController,
-              label: strings.phone,
-              icon: Icons.phone_outlined,
-              keyboardType: TextInputType.phone,
-            ),
-            const SizedBox(height: 15),
           ],
 
           buildField(
-            controller: emailController,
-            label: strings.email,
-            icon: Icons.email_outlined,
-            keyboardType: TextInputType.emailAddress,
+            controller: phoneController,
+            label: strings.phoneNumber,
+            icon: Icons.phone_outlined,
+            keyboardType: TextInputType.phone,
           ),
 
           const SizedBox(height: 15),
@@ -297,45 +295,6 @@ class _AccountPageState extends State<AccountPage> {
               ),
             ),
           ),
-
-          if (!isLogin) ...[
-            const SizedBox(height: 20),
-            Text(
-              strings.signUpAs,
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-            ),
-            const SizedBox(height: 10),
-            buildRoleCard(
-              'CLIENT',
-              strings.client,
-              strings.buyFreshProducts,
-              Icons.shopping_basket_outlined,
-            ),
-            buildRoleCard(
-              'WHOLESALER',
-              strings.wholesaler,
-              strings.sellProducts,
-              Icons.local_shipping_outlined,
-            ),
-            buildRoleCard(
-              'ADMIN',
-              strings.admin,
-              strings.managePlatform,
-              Icons.admin_panel_settings_outlined,
-            ),
-            if (selectedRole == 'ADMIN') ...[
-              const SizedBox(height: 5),
-              TextField(
-                controller: adminCodeController,
-                obscureText: true,
-                decoration: InputDecoration(
-                  labelText: strings.inviteAdminCode,
-                  prefixIcon: Icon(Icons.vpn_key_outlined),
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ],
 
           if (errorMessage != null) ...[
             const SizedBox(height: 15),
@@ -368,65 +327,7 @@ class _AccountPageState extends State<AccountPage> {
           ),
 
           const SizedBox(height: 20),
-
-          Text(
-            strings.guestCheckout,
-            textAlign: TextAlign.center,
-            style: TextStyle(color: green, fontWeight: FontWeight.w500),
-          ),
         ],
-      ),
-    );
-  }
-
-  Widget buildRoleCard(
-    String value,
-    String title,
-    String subtitle,
-    IconData icon,
-  ) {
-    final selected = selectedRole == value;
-
-    return GestureDetector(
-      onTap: () => setState(() => selectedRole = value),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: selected
-              ? green.withValues(alpha: 0.18)
-              : Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: selected ? green : Theme.of(context).colorScheme.outline,
-            width: selected ? 1.6 : 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, color: green),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(fontSize: 12, color: Colors.grey),
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              selected ? Icons.radio_button_checked : Icons.radio_button_off,
-              color: selected ? green : Colors.grey,
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -434,9 +335,7 @@ class _AccountPageState extends State<AccountPage> {
   Future<void> openEditProfile() async {
     final updated = await Navigator.push<Map<String, dynamic>>(
       context,
-      MaterialPageRoute(
-        builder: (_) => EditProfilePage(user: currentUser!),
-      ),
+      MaterialPageRoute(builder: (_) => EditProfilePage(user: currentUser!)),
     );
 
     if (updated != null && mounted) {
@@ -460,9 +359,7 @@ class _AccountPageState extends State<AccountPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                strings.deleteAccountWarning,
-              ),
+              Text(strings.deleteAccountWarning),
               const SizedBox(height: 14),
               TextField(
                 controller: passwordCtrl,
@@ -498,9 +395,7 @@ class _AccountPageState extends State<AccountPage> {
                       });
 
                       try {
-                        await AuthService.deleteMe(
-                          password: passwordCtrl.text,
-                        );
+                        await AuthService.deleteMe(password: passwordCtrl.text);
                         if (dialogContext.mounted) {
                           Navigator.pop(dialogContext, true);
                         }
@@ -514,10 +409,7 @@ class _AccountPageState extends State<AccountPage> {
                         });
                       }
                     },
-              child: Text(
-                strings.delete,
-                style: TextStyle(color: Colors.red),
-              ),
+              child: Text(strings.delete, style: TextStyle(color: Colors.red)),
             ),
           ],
         ),
@@ -532,10 +424,10 @@ class _AccountPageState extends State<AccountPage> {
         isLogin = true;
         passwordController.clear();
       });
+      widget.onSignedOut?.call();
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(strings.accountDeleted)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(strings.accountDeleted)));
     }
   }
 
@@ -593,7 +485,8 @@ class _AccountPageState extends State<AccountPage> {
 
           const SizedBox(height: 25),
 
-          buildInfoTile(Icons.email_outlined, strings.email, email),
+          if (email.isNotEmpty)
+            buildInfoTile(Icons.email_outlined, strings.email, email),
           buildInfoTile(
             Icons.phone_outlined,
             strings.phone,

@@ -315,9 +315,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inviteAdminCode => 'Admin invitation code';
 
   @override
-  String get guestCheckout => 'You can also place an order without creating an account.';
-
-  @override
   String get logoutSuccess => 'Signed out successfully';
 
   @override
@@ -394,9 +391,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signInToViewOrders => 'Sign in to see your orders';
-
-  @override
-  String get guestOrdersNotShown => 'Orders placed without an account do not appear here.';
 
   @override
   String get loadingOrdersFailed => 'Could not load orders';

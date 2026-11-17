@@ -698,12 +698,6 @@ abstract class AppLocalizations {
   /// **'Admin invitation code'**
   String get inviteAdminCode;
 
-  /// No description provided for @guestCheckout.
-  ///
-  /// In en, this message translates to:
-  /// **'You can also place an order without creating an account.'**
-  String get guestCheckout;
-
   /// No description provided for @logoutSuccess.
   ///
   /// In en, this message translates to:
@@ -859,12 +853,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign in to see your orders'**
   String get signInToViewOrders;
-
-  /// No description provided for @guestOrdersNotShown.
-  ///
-  /// In en, this message translates to:
-  /// **'Orders placed without an account do not appear here.'**
-  String get guestOrdersNotShown;
 
   /// No description provided for @loadingOrdersFailed.
   ///

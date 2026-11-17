@@ -1,4 +1,5 @@
 import 'package:el_marchi_mobile/screens/checkout_page.dart';
+import 'package:el_marchi_mobile/l10n/app_localizations.dart';
 import 'package:el_marchi_mobile/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,15 +48,19 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildAppTheme(),
+        locale: const Locale('fr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: const CheckoutPage(
           cart: {},
           total: 0,
           isArabic: false,
           onOrderPlaced: _noop,
+          authLoader: _loadClient,
         ),
       ),
     );
-    await tester.pump();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Détecter ma position'));
     await tester.pump();
 
@@ -72,15 +77,19 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildAppTheme(),
+        locale: const Locale('fr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: const CheckoutPage(
           cart: {},
           total: 0,
           isArabic: false,
           onOrderPlaced: _noop,
+          authLoader: _loadClient,
         ),
       ),
     );
-    await tester.pump();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Détecter ma position'));
     await tester.pump();
 
@@ -100,3 +109,9 @@ void _setLargeTestViewport(WidgetTester tester) {
 }
 
 void _noop() {}
+
+Future<Map<String, dynamic>> _loadClient() async => {
+  'full_name': 'Test Client',
+  'phone': '+21620123456',
+  'role': 'client',
+};

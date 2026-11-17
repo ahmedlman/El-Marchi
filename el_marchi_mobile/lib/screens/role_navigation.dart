@@ -16,7 +16,11 @@ class NavItem {
   const NavItem(this.label, this.icon, this.page);
 }
 
-List<NavItem> navItemsForRole(String role, {AppLocalizations? localizations}) {
+List<NavItem> navItemsForRole(
+  String role, {
+  AppLocalizations? localizations,
+  VoidCallback? onSignedOut,
+}) {
   switch (role.trim().toLowerCase()) {
     case 'wholesaler':
     case 'grossiste':
@@ -39,7 +43,7 @@ List<NavItem> navItemsForRole(String role, {AppLocalizations? localizations}) {
         NavItem(
           localizations?.myProfile ?? 'Mon profil',
           Icons.person_outline,
-          const AccountPage(),
+          AccountPage(onSignedOut: onSignedOut),
         ),
       ];
     case 'admin':
@@ -68,7 +72,7 @@ List<NavItem> navItemsForRole(String role, {AppLocalizations? localizations}) {
         NavItem(
           localizations?.myProfile ?? 'Mon profil',
           Icons.person_outline,
-          const AccountPage(),
+          AccountPage(onSignedOut: onSignedOut),
         ),
       ];
     default:
@@ -78,8 +82,9 @@ List<NavItem> navItemsForRole(String role, {AppLocalizations? localizations}) {
 
 class MainShell extends StatefulWidget {
   final String role;
+  final VoidCallback? onSignedOut;
 
-  const MainShell({super.key, required this.role});
+  const MainShell({super.key, required this.role, this.onSignedOut});
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -153,6 +158,7 @@ class _MainShellState extends State<MainShell> {
     final items = navItemsForRole(
       _normalizedRole,
       localizations: AppLocalizations.of(context),
+      onSignedOut: widget.onSignedOut,
     );
     return Scaffold(
       body: IndexedStack(

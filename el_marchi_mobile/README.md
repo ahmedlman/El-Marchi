@@ -1,6 +1,13 @@
-# el_marchi_mobile
+# El Marchi Mobile
 
-A new Flutter project.
+## Run and auto-reload during development
+
+Open `el_marchi_mobile` in VS Code, connect a device or start an emulator, then
+run **Flutter: Select Device** and **Flutter: Run** (or press F5). With the app
+running, saving Dart files triggers Flutter hot reload automatically.
+
+Hot reload applies code changes only to the development session. Users with an
+installed release still need a new app version through the app store or an APK.
 
 ## Getting Started
 

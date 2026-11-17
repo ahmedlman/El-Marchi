@@ -10,15 +10,12 @@ class AuthService {
 
   static const String _tokenKey = 'access_token';
 
-  // REGISTER: CLIENT / WHOLESALER / ADMIN (admin needs an invite code)
+  // Public sign-up creates client accounts. Email is optional.
   static Future<Map<String, dynamic>> register({
     required String fullName,
-    required String email,
-    String? phone,
+    required String phone,
     required String password,
     String language = 'ar',
-    String role = 'CLIENT', // CLIENT | WHOLESALER | ADMIN
-    String? adminCode,
   }) async {
     final response = await http.post(
       Uri.parse('${ApiConfig.baseUrl}/auth/register'),
@@ -28,12 +25,9 @@ class AuthService {
       },
       body: jsonEncode({
         'full_name': fullName,
-        'email': email,
         'phone': phone,
         'password': password,
         'preferred_language': language,
-        'role': role,
-        if (role == 'ADMIN') 'admin_invite_code': adminCode,
       }),
     );
 
@@ -46,9 +40,9 @@ class AuthService {
     throw Exception(_getError(data));
   }
 
-  // LOGIN: ADMIN / WHOLESALER / CLIENT
+  // LOGIN: phone number and password
   static Future<Map<String, dynamic>> login({
-    required String email,
+    required String phone,
     required String password,
   }) async {
     final response = await http.post(
@@ -57,7 +51,7 @@ class AuthService {
         'Accept': 'application/json',
         'Content-Type': 'application/x-www-form-urlencoded',
       },
-      body: {'username': email, 'password': password},
+      body: {'username': phone, 'password': password},
     );
 
     final data = jsonDecode(response.body);

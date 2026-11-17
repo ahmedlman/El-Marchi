@@ -74,6 +74,7 @@ flutter:
     generate: true
     assets:
       - assets/brand/el_marchi_logo.png
+      - assets/brand/el_marchi_app_icon.png
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

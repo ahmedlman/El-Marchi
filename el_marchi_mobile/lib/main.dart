@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 
+import 'app_entry_gate.dart';
 import 'firebase_options.dart';
 import 'l10n/app_localizations.dart';
-import 'screens/home_page.dart';
 import 'services/language_service.dart';
 import 'theme/app_theme.dart';
 
@@ -31,7 +31,7 @@ class ElMarchiApp extends StatelessWidget {
         locale: LanguageService.instance.locale,
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
-        home: const HomePage(),
+        home: const AppEntryGate(),
       ),
     );
   }

@@ -13,7 +13,9 @@ import 'orders_page.dart';
 import 'product_detail_page.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  final VoidCallback? onSignedOut;
+
+  const HomePage({super.key, this.onSignedOut});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -189,7 +191,7 @@ class _HomePageState extends State<HomePage> {
                   isArabic: isArabic,
                   onGoToAccount: () => setState(() => selectedNav = 3),
                 )
-              : const AccountPage(),
+              : AccountPage(onSignedOut: widget.onSignedOut),
         ),
         bottomNavigationBar: buildBottomNavigation(),
       ),
