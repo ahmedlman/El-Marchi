@@ -81,6 +81,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagline => 'Your market at your fingertips';
 
   @override
+  String get freeDelivery => 'Free delivery';
+
+  @override
   String get tunis => 'Tunis';
 
   @override

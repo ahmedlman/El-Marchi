@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../models/product.dart';
 import '../theme/app_theme.dart';
+import '../widgets/free_delivery_badge.dart';
 
 /// Same constructor as before, plus optional `isArabic` and `onShop`.
 class CartPage extends StatelessWidget {
@@ -58,6 +59,8 @@ class CartPage extends StatelessWidget {
               l10n.cartDescription,
               style: const TextStyle(color: AppColors.gold, fontSize: 15),
             ),
+            const SizedBox(height: 12),
+            const FreeDeliveryBadge(),
             const SizedBox(height: 16),
             Expanded(
               child: cartItems.isEmpty

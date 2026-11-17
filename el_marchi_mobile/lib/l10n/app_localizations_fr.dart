@@ -81,6 +81,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get tagline => 'Votre marché à portée de main';
 
   @override
+  String get freeDelivery => 'La livraison gratuite';
+
+  @override
   String get tunis => 'Tunis';
 
   @override

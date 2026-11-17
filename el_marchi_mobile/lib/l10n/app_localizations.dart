@@ -242,6 +242,12 @@ abstract class AppLocalizations {
   /// **'Your market at your fingertips'**
   String get tagline;
 
+  /// No description provided for @freeDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Free delivery'**
+  String get freeDelivery;
+
   /// No description provided for @tunis.
   ///
   /// In en, this message translates to:

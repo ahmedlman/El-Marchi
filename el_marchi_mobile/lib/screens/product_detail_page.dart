@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../models/product.dart';
 import '../theme/app_theme.dart';
+import '../widgets/free_delivery_badge.dart';
 
 class ProductDetailPage extends StatefulWidget {
   final Product product;
@@ -104,6 +105,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                               ],
                             ),
                           ),
+                          const SizedBox(height: 10),
+                          const FreeDeliveryBadge(),
                           const SizedBox(height: 12),
                           Wrap(
                             spacing: 10,

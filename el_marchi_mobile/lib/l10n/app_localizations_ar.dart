@@ -81,6 +81,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tagline => 'سوقك بين يديك';
 
   @override
+  String get freeDelivery => 'توصيل مجاني';
+
+  @override
   String get tunis => 'تونس';
 
   @override
@@ -718,6 +721,9 @@ class AppLocalizationsArTn extends AppLocalizationsAr {
 
   @override
   String get tagline => 'السوق بين يديك';
+
+  @override
+  String get freeDelivery => 'التوصيل مجاني';
 
   @override
   String get tunis => 'تونس';

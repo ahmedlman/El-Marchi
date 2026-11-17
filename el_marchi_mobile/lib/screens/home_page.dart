@@ -5,6 +5,7 @@ import '../services/language_service.dart';
 import '../models/product.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/free_delivery_badge.dart';
 import '../widgets/product_card.dart';
 import 'account_page.dart';
 import 'cart_page.dart';
@@ -205,6 +206,12 @@ class _HomePageState extends State<HomePage> {
       child: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(child: buildHeader()),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: const FreeDeliveryBadge(),
+            ),
+          ),
           SliverToBoxAdapter(child: buildSearchBar()),
           SliverToBoxAdapter(child: buildCategories()),
           if (isLoadingProducts)

@@ -7,6 +7,7 @@ import '../l10n/app_localizations.dart';
 import '../models/product.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
+import '../widgets/free_delivery_badge.dart';
 
 class CheckoutPage extends StatefulWidget {
   final Map<Product, int> cart;
@@ -397,6 +398,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 child: ListView(
                   padding: const EdgeInsets.all(20),
                   children: [
+                    const FreeDeliveryBadge(),
+                    const SizedBox(height: 16),
                     Text(
                       strings.deliveryInformation,
                       style: const TextStyle(
