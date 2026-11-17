@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.db.session import get_db
-from app.core.storage import PRODUCT_UPLOADS_DIR
+from app.core.storage import PRODUCT_UPLOADS_DIR, has_durable_upload_storage
 from app.models.product import Product
 from app.models.user import User, UserRole
 from app.schemas.product import ProductCreate, ProductOut, ProductUpdate
@@ -164,6 +164,16 @@ async def upload_product_image(
         raise HTTPException(
             status_code=403,
             detail="Only wholesalers can upload product images",
+        )
+
+    if not has_durable_upload_storage():
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Persistent product image storage is not configured. "
+                "Attach a Render disk at /var/data and set "
+                "UPLOADS_DIR=/var/data/uploads."
+            ),
         )
 
     extension = ALLOWED_IMAGE_TYPES.get(file.content_type)

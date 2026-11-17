@@ -345,7 +345,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deleteAccountPrompt => 'هل تريد حذف حسابي؟';
 
   @override
-  String get deleteAccountWarning => 'سيتم حذف بياناتك الشخصية ولن تتمكن من تسجيل الدخول مجدداً. هذا الإجراء لا يمكن التراجع عنه.';
+  String get deleteAccountWarning => 'ستتم أرشفة طلباتك بعد إزالة بياناتك الشخصية، وسيتم تعطيل حسابك. لا يمكن التراجع عن هذا الإجراء.';
 
   @override
   String get passwordToConfirm => 'كلمة المرور للتأكيد';
@@ -1011,7 +1011,7 @@ class AppLocalizationsArTn extends AppLocalizationsAr {
   String get deleteAccountPrompt => 'تحب تمسح حسابك؟';
 
   @override
-  String get deleteAccountWarning => 'معلوماتك الشخصية باش تتمسح وما عادش تنجم تدخل. العملية هاذي ما تنجمش ترجعها.';
+  String get deleteAccountWarning => 'طلباتك باش تتأرشف بعد ما تتفسخ منها معلوماتك الشخصية، وحسابك باش يتعطّل. العملية هاذي ما تنجمش ترجعها.';
 
   @override
   String get passwordToConfirm => 'كلمة السر للتأكيد';

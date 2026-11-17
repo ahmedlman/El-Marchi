@@ -25,6 +25,27 @@ String stockLabel(Product p) {
   return '${q.toStringAsFixed(q % 1 == 0 ? 0 : 1)} ${p.unit}';
 }
 
+double orderQuantityStep(Product product) =>
+    product.unit.toLowerCase() == 'kg' ? 0.5 : 1.0;
+
+double maxOrderQuantity(Product product) {
+  final quantity = product.availableQuantity;
+  if (product.unit.toLowerCase() == 'kg') {
+    return (quantity * 2).floorToDouble() / 2;
+  }
+  return quantity.floorToDouble();
+}
+
+double minOrderQuantity(Product product) {
+  final maxQuantity = maxOrderQuantity(product);
+  return maxQuantity < orderQuantityStep(product)
+      ? maxQuantity
+      : orderQuantityStep(product);
+}
+
+String quantityLabel(double quantity) =>
+    quantity.toStringAsFixed(3).replaceFirst(RegExp(r'\.?0+$'), '');
+
 class ProductArt extends StatelessWidget {
   final Product product;
   final double emojiSize;

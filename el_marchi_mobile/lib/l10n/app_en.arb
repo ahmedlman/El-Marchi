@@ -139,7 +139,7 @@
   "inviteAdminCode": "Admin invitation code",
   "logoutSuccess": "Signed out successfully",
   "deleteAccountPrompt": "Delete my account?",
-  "deleteAccountWarning": "Your personal data will be erased and you will no longer be able to sign in. This action cannot be undone.",
+  "deleteAccountWarning": "Your orders will be archived with personal details removed, and your account will be disabled. This action cannot be undone.",
   "passwordToConfirm": "Password to confirm",
   "cancel": "Cancel",
   "delete": "Delete",

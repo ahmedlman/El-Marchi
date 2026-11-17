@@ -262,7 +262,8 @@ def my_orders(
     user: User = Depends(get_current_user),
 ):
     query = db.query(Order).filter(
-        (Order.buyer_id == user.id) | (Order.wholesaler_id == user.id)
+        (Order.buyer_id == user.id) | (Order.wholesaler_id == user.id),
+        Order.is_archived.is_(False),
     )
     if before_id is not None:
         query = query.filter(Order.id < before_id)
@@ -286,7 +287,7 @@ def wholesaler_orders(
     query = (
         select(Order)
         .options(selectinload(Order.items).selectinload(OrderItem.product))
-        .where(Order.wholesaler_id == user.id)
+        .where(Order.wholesaler_id == user.id, Order.is_archived.is_(False))
     )
     if before_id is not None:
         query = query.where(Order.id < before_id)
@@ -308,7 +309,7 @@ def wholesaler_statistics(
 
     status_counts = (
         db.query(Order.status, func.count(Order.id))
-        .filter(Order.wholesaler_id == user.id)
+        .filter(Order.wholesaler_id == user.id, Order.is_archived.is_(False))
         .group_by(Order.status)
         .all()
     )
@@ -318,6 +319,7 @@ def wholesaler_statistics(
         .filter(
             Order.wholesaler_id == user.id,
             Order.status == OrderStatus.COMPLETED,
+            Order.is_archived.is_(False),
         )
         .scalar()
     )
@@ -337,6 +339,7 @@ def get_all_orders_admin(
     skip: int = Query(0, ge=0),
     before_id: int | None = Query(None, gt=0),
     limit: int = Query(50, ge=1, le=200),
+    include_archived: bool = False,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -348,6 +351,8 @@ def get_all_orders_admin(
     query = select(Order).options(
         selectinload(Order.items).selectinload(OrderItem.product)
     )
+    if not include_archived:
+        query = query.where(Order.is_archived.is_(False))
     if before_id is not None:
         query = query.where(Order.id < before_id)
     return db.scalars(
@@ -377,7 +382,7 @@ def update_order_status(
         order = (
             db.query(Order)
             .options(selectinload(Order.items))
-            .filter(Order.id == order_id)
+            .filter(Order.id == order_id, Order.is_archived.is_(False))
             .with_for_update()
             .first()
         )
@@ -465,6 +470,9 @@ def get_order_detail(
         .where(Order.id == order_id)
     )
     if not order:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
+
+    if order.is_archived and current_user.role not in ADMIN_ROLES:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
 
     allowed = (

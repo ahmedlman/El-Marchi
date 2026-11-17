@@ -5,6 +5,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('kilogram quantities use half-unit steps and clear labels', () {
+    const product = Product(
+      nameAr: 'بطاطا',
+      nameFr: 'Pommes de terre',
+      emoji: '🥔',
+      price: 2,
+      unit: 'kg',
+      color: Colors.brown,
+      category: 'vegetables',
+      availableQuantity: 3.75,
+    );
+
+    expect(orderQuantityStep(product), 0.5);
+    expect(maxOrderQuantity(product), 3.5);
+    expect(minOrderQuantity(product), 0.5);
+    expect(quantityLabel(3.5), '3.5');
+    expect(quantityLabel(2), '2');
+  });
+
   testWidgets('product art resolves and displays uploaded image URLs', (
     tester,
   ) async {

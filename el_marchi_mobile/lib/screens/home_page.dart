@@ -152,7 +152,7 @@ class _HomePageState extends State<HomePage> {
 
   // ---- state ----
   bool get isArabic => LanguageService.instance.isArabic;
-  final Map<Product, int> cart = {};
+  final Map<Product, double> cart = {};
 
   // 0 = Shop, 1 = Cart, 2 = Orders, 3 = Account
   int selectedNav = 0;
@@ -164,7 +164,7 @@ class _HomePageState extends State<HomePage> {
         lookupAppLocalizations(const Locale('fr'));
   }
 
-  int get cartCount => cart.values.fold(0, (total, q) => total + q);
+  int get cartCount => cart.length;
 
   double get cartTotal {
     double total = 0;
@@ -194,8 +194,14 @@ class _HomePageState extends State<HomePage> {
   }
 
   void addToCart(Product product) {
+    final current = cart[product] ?? 0.0;
+    final next = (current + orderQuantityStep(product))
+        .clamp(0.0, maxOrderQuantity(product))
+        .toDouble();
+    if (next <= current) return;
+
     setState(() {
-      cart[product] = (cart[product] ?? 0) + 1;
+      cart[product] = next;
     });
 
     final productName = isArabic ? product.nameAr : product.nameFr;
@@ -215,7 +221,7 @@ class _HomePageState extends State<HomePage> {
         builder: (_) => ProductDetailPage(
           product: product,
           isArabic: isArabic,
-          initialQty: cart[product] ?? 0,
+          initialQty: cart[product] ?? 0.0,
           onConfirm: (qty) => setState(() => cart[product] = qty),
         ),
       ),
@@ -227,7 +233,7 @@ class _HomePageState extends State<HomePage> {
       context,
       MaterialPageRoute(
         builder: (_) => CheckoutPage(
-          cart: Map<Product, int>.from(cart),
+          cart: Map<Product, double>.from(cart),
           total: cartTotal,
           isArabic: isArabic,
           onOrderPlaced: () {
@@ -239,6 +245,25 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     );
+  }
+
+  void increaseCartQuantity(Product product) {
+    final current = cart[product] ?? 0.0;
+    final next = (current + orderQuantityStep(product))
+        .clamp(0.0, maxOrderQuantity(product))
+        .toDouble();
+    if (next > current) setState(() => cart[product] = next);
+  }
+
+  void decreaseCartQuantity(Product product) {
+    final current = cart[product] ?? 0.0;
+    final minimum = minOrderQuantity(product);
+    final next = current - orderQuantityStep(product);
+    if (current <= minimum || next <= 0) {
+      setState(() => cart.remove(product));
+    } else {
+      setState(() => cart[product] = next);
+    }
   }
 
   // ---- UI ----
@@ -255,16 +280,8 @@ class _HomePageState extends State<HomePage> {
                   cartItems: cart,
                   isArabic: isArabic,
                   onShop: () => setState(() => selectedNav = 0),
-                  onIncrease: (p) =>
-                      setState(() => cart[p] = (cart[p] ?? 0) + 1),
-                  onDecrease: (p) => setState(() {
-                    final q = cart[p] ?? 0;
-                    if (q <= 1) {
-                      cart.remove(p);
-                    } else {
-                      cart[p] = q - 1;
-                    }
-                  }),
+                  onIncrease: increaseCartQuantity,
+                  onDecrease: decreaseCartQuantity,
                   onCheckout: openCheckout,
                 )
               : selectedNav == 2
@@ -395,11 +412,13 @@ class _HomePageState extends State<HomePage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SizedBox(
-                  height: 36,
-                  child: Image.asset(
-                    'assets/brand/el_marchi_logo.png',
-                    fit: BoxFit.contain,
-                    alignment: AlignmentDirectional.centerStart,
+                  width: 42,
+                  height: 42,
+                  child: ClipOval(
+                    child: Image.asset(
+                      'assets/brand/el_marchi_app_icon.png',
+                      fit: BoxFit.cover,
+                    ),
                   ),
                 ),
                 Text(

@@ -1,9 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.security import OAuth2PasswordRequestForm
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 import secrets
+from decimal import Decimal
 
 from firebase_admin import auth as firebase_auth
 from firebase_admin.exceptions import FirebaseError
@@ -16,6 +17,8 @@ from app.core.security import (
 )
 from app.db.session import get_db
 from app.models.user import User, UserRole
+from app.models.order import Order, OrderStatus
+from app.models.product import Product
 from app.schemas.user import (
     DeleteAccountIn,
     FirebaseLoginIn,
@@ -284,11 +287,7 @@ def delete_me(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Delete the account.
-
-    Orders/products reference users.id, so the row is anonymized and
-    deactivated instead of removed: personal data is erased, history stays valid.
-    """
+    """Anonymize the account, archive its orders, and restore reserved stock."""
     if current_user.role == UserRole.SUPER_ADMIN:
         raise HTTPException(status_code=403, detail="Super admin cannot be deleted here")
 
@@ -298,10 +297,71 @@ def delete_me(
         ):
             raise HTTPException(status_code=403, detail="Password is incorrect")
 
+    orders = (
+        db.query(Order)
+        .options(selectinload(Order.items))
+        .filter(
+            or_(
+                Order.buyer_id == current_user.id,
+                Order.wholesaler_id == current_user.id,
+            ),
+            Order.is_archived.is_(False),
+        )
+        .with_for_update()
+        .all()
+    )
+
+    restock_quantities: dict[int, Decimal] = {}
+    restock_statuses = {
+        OrderStatus.PENDING,
+        OrderStatus.ACCEPTED,
+        OrderStatus.PREPARING,
+    }
+    for order in orders:
+        if order.status in restock_statuses:
+            for item in order.items:
+                restock_quantities[item.product_id] = (
+                    restock_quantities.get(item.product_id, Decimal("0"))
+                    + Decimal(item.quantity)
+                )
+
+        if order.buyer_id == current_user.id:
+            order.buyer_id = None
+            order.customer_name = "Deleted user"
+            order.customer_phone = None
+            order.delivery_address = None
+            order.delivery_latitude = None
+            order.delivery_longitude = None
+            order.note = None
+
+        order.is_archived = True
+
+    if restock_quantities:
+        products = (
+            db.query(Product)
+            .filter(Product.id.in_(sorted(restock_quantities)))
+            .order_by(Product.id)
+            .with_for_update()
+            .all()
+        )
+        for product in products:
+            product.available_quantity = (
+                Decimal(product.available_quantity)
+                + restock_quantities[product.id]
+            )
+
+    db.query(Product).filter(
+        Product.wholesaler_id == current_user.id
+    ).update({Product.is_active: False}, synchronize_session=False)
+
     current_user.full_name = "Deleted user"
     current_user.email = f"deleted_{current_user.id}@deleted.invalid"
     current_user.phone = None
     current_user.firebase_uid = None
     current_user.password_hash = hash_password(secrets.token_urlsafe(32))
     current_user.is_active = False
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise

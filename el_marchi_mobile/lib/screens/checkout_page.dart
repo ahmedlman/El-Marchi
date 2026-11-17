@@ -10,7 +10,7 @@ import '../services/auth_service.dart';
 import '../widgets/free_delivery_badge.dart';
 
 class CheckoutPage extends StatefulWidget {
-  final Map<Product, int> cart;
+  final Map<Product, double> cart;
   final double total;
   final bool isArabic;
   final VoidCallback onOrderPlaced;
@@ -683,9 +683,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                             children: [
                               Text(strings.itemCount),
                               const Spacer(),
-                              Text(
-                                '${widget.cart.values.fold(0, (a, b) => a + b)}',
-                              ),
+                              Text('${widget.cart.length}'),
                             ],
                           ),
                           const SizedBox(height: 12),

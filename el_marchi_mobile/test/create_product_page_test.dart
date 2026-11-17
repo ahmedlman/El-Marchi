@@ -1,12 +1,20 @@
+import 'package:el_marchi_mobile/l10n/app_localizations.dart';
 import 'package:el_marchi_mobile/screens/create_product_page.dart';
 import 'package:el_marchi_mobile/screens/wholesaler_products_page.dart';
 import 'package:el_marchi_mobile/models/product.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+Widget testApp(Widget home) => MaterialApp(
+  locale: const Locale('fr'),
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  supportedLocales: AppLocalizations.supportedLocales,
+  home: home,
+);
+
 void main() {
   testWidgets('add action opens the product form', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: WholesalerProductsPage()));
+    await tester.pumpWidget(testApp(const WholesalerProductsPage()));
     await tester.pump();
 
     await tester.tap(find.text('Ajouter'));
@@ -34,9 +42,7 @@ void main() {
       availableQuantity: 12,
     );
 
-    await tester.pumpWidget(
-      const MaterialApp(home: CreateProductPage(product: product)),
-    );
+    await tester.pumpWidget(testApp(const CreateProductPage(product: product)));
     final initialFields = tester.widgetList<TextFormField>(
       find.byType(TextFormField),
     );
@@ -54,7 +60,7 @@ void main() {
   });
 
   testWidgets('product form requires valid product details', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: CreateProductPage()));
+    await tester.pumpWidget(testApp(const CreateProductPage()));
 
     await tester.dragUntilVisible(
       find.text('Enregistrer'),
@@ -65,11 +71,11 @@ void main() {
     await tester.pump();
 
     expect(
-      find.text('Le nom doit contenir au moins 2 caractères'),
+      find.text('Nom du produit doit contenir au moins 2 caractères'),
       findsOneWidget,
     );
     expect(
-      find.text('La ville doit contenir au moins 2 caractères'),
+      find.text('Ville doit contenir au moins 2 caractères'),
       findsOneWidget,
     );
     expect(find.text('Saisissez un nombre valide'), findsNWidgets(2));

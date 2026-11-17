@@ -1,15 +1,23 @@
 import unittest
+from decimal import Decimal
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from fastapi import HTTPException
 from pydantic import ValidationError
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 
 from app.api.v1.endpoints import auth, orders, products
+from app.core import storage
+from app.db.base import Base
 from app.core.security import DUMMY_HASH
-from app.models.order import OrderStatus
-from app.models.user import UserRole
-from app.schemas.user import RegisterIn
+from app.models.order import Order, OrderItem, OrderStatus
+from app.models.product import Product
+from app.models.user import User, UserRole
+from app.schemas.order import OrderItemIn
+from app.schemas.user import DeleteAccountIn, RegisterIn
 
 
 class PhoneAuthTests(unittest.TestCase):
@@ -33,6 +41,12 @@ class PhoneAuthTests(unittest.TestCase):
                 password="secure-password",
                 role=UserRole.ADMIN,
             )
+
+    def test_order_item_accepts_fractional_kilogram_quantity(self):
+        self.assertEqual(
+            OrderItemIn(product_id=12, quantity=3.5).quantity,
+            3.5,
+        )
 
     def test_wholesaler_registration_waits_for_approval(self):
         payload = RegisterIn(
@@ -183,6 +197,109 @@ class PhoneAuthTests(unittest.TestCase):
         self.assertEqual(result["completed_sales"], 47.5)
         self.assertEqual(result["orders_by_status"]["PENDING"], 3)
         self.assertEqual(result["orders_by_status"]["COMPLETED"], 2)
+
+    def test_account_deletion_archives_orders_and_restores_reserved_stock(self):
+        engine = create_engine("sqlite:///:memory:")
+        Base.metadata.create_all(engine)
+        db = sessionmaker(bind=engine)()
+        buyer = User(
+            full_name="Test Client",
+            phone="+21620123456",
+            password_hash="stored-hash",
+            role=UserRole.CLIENT,
+            is_active=True,
+        )
+        seller = User(
+            full_name="Test Wholesaler",
+            phone="+21620123457",
+            password_hash="stored-hash",
+            role=UserRole.WHOLESALER,
+            is_active=True,
+        )
+        db.add_all((buyer, seller))
+        db.flush()
+        product = Product(
+            wholesaler_id=seller.id,
+            name="Potato",
+            category="vegetables",
+            unit="kg",
+            price_per_unit=Decimal("2.000"),
+            available_quantity=Decimal("2.000"),
+            city="Tunis",
+        )
+        db.add(product)
+        db.flush()
+        order = Order(
+            buyer_id=buyer.id,
+            wholesaler_id=seller.id,
+            customer_name=buyer.full_name,
+            customer_phone=buyer.phone,
+            delivery_city="Tunis",
+            delivery_address="Test address",
+            delivery_latitude=36.8,
+            delivery_longitude=10.2,
+            note="Call first",
+            status=OrderStatus.PENDING,
+            total_amount=Decimal("2.000"),
+        )
+        db.add(order)
+        db.flush()
+        db.add(
+            OrderItem(
+                order_id=order.id,
+                product_id=product.id,
+                quantity=Decimal("1.000"),
+                unit_price=Decimal("2.000"),
+                line_total=Decimal("2.000"),
+            )
+        )
+        db.commit()
+
+        with (
+            patch.object(auth, "verify_password", return_value=True),
+            patch.object(auth, "hash_password", return_value="deleted-hash"),
+        ):
+            auth.delete_me(DeleteAccountIn(password="secret"), db, buyer)
+
+        db.refresh(order)
+        db.refresh(product)
+        db.refresh(buyer)
+        self.assertTrue(order.is_archived)
+        self.assertIsNone(order.buyer_id)
+        self.assertEqual(order.customer_name, "Deleted user")
+        self.assertIsNone(order.customer_phone)
+        self.assertIsNone(order.delivery_address)
+        self.assertIsNone(order.delivery_latitude)
+        self.assertIsNone(order.delivery_longitude)
+        self.assertIsNone(order.note)
+        self.assertEqual(product.available_quantity, Decimal("3.000"))
+        self.assertFalse(buyer.is_active)
+
+        with (
+            patch.object(auth, "verify_password", return_value=True),
+            patch.object(auth, "hash_password", return_value="deleted-hash"),
+        ):
+            auth.delete_me(DeleteAccountIn(password="secret"), db, seller)
+
+        db.refresh(product)
+        self.assertFalse(product.is_active)
+        self.assertEqual(product.available_quantity, Decimal("3.000"))
+        db.close()
+        engine.dispose()
+
+    def test_render_uploads_require_the_persistent_disk_mount(self):
+        with patch.dict("os.environ", {"RENDER_SERVICE_ID": "service-id"}):
+            with (
+                patch.object(storage, "UPLOADS_DIR", Path("/var/data/uploads")),
+                patch.object(storage.os.path, "ismount", return_value=False),
+            ):
+                self.assertFalse(storage.has_durable_upload_storage())
+
+            with (
+                patch.object(storage, "UPLOADS_DIR", Path("/var/data/uploads")),
+                patch.object(storage.os.path, "ismount", return_value=True),
+            ):
+                self.assertTrue(storage.has_durable_upload_storage())
 
 
 if __name__ == "__main__":

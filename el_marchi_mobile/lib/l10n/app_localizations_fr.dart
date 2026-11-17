@@ -345,7 +345,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get deleteAccountPrompt => 'Supprimer mon compte ?';
 
   @override
-  String get deleteAccountWarning => 'Vos données personnelles seront effacées et vous ne pourrez plus vous connecter. Cette action est irréversible.';
+  String get deleteAccountWarning => 'Vos commandes seront archivées sans données personnelles et votre compte sera désactivé. Cette action est irréversible.';
 
   @override
   String get passwordToConfirm => 'Mot de passe pour confirmer';

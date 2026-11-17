@@ -30,9 +30,19 @@ For persistent uploads on Render, attach a persistent disk to the API service
 (for example, mounted at `/var/data`) and set `UPLOADS_DIR` to
 `/var/data/uploads`. Keep the mount path and environment variable stable across
 deployments. The default `app/uploads` directory is intended for local
-development and is not persistent on a hosted container.
+development and is not persistent on a hosted container. The upload endpoint
+returns an explicit configuration error on Render until it detects that disk
+mount, rather than reporting success for an image that could disappear after a
+restart. Use a Render plan that supports persistent disks.
 Image files that were already lost from the hosted container must be uploaded
 again after the persistent disk is configured.
+
+## Account deletion and order history
+Deleting an account anonymizes the user and archives their orders rather than
+removing order records. Personal customer contact and delivery details are
+cleared. Stock reserved by unfinished orders is restored, and a deleted
+wholesaler's products are deactivated. Administrators can include archived
+orders with `GET /api/v1/orders/admin?include_archived=true`.
 
 ## First API workflow
 1. Register a client or wholesaler: `POST /api/v1/auth/register` with `full_name`, `phone`, `password`, and role `CLIENT` or `WHOLESALER`. Email is optional.

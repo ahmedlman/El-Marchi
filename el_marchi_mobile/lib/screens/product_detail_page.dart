@@ -10,10 +10,10 @@ class ProductDetailPage extends StatefulWidget {
   final bool isArabic;
 
   /// Quantity already in the cart (0 if none).
-  final int initialQty;
+  final double initialQty;
 
   /// Called with the chosen quantity when the user taps "Add to cart".
-  final void Function(int qty) onConfirm;
+  final void Function(double qty) onConfirm;
 
   const ProductDetailPage({
     super.key,
@@ -28,23 +28,24 @@ class ProductDetailPage extends StatefulWidget {
 }
 
 class _ProductDetailPageState extends State<ProductDetailPage> {
-  late int qty;
+  late double qty;
 
   Product get p => widget.product;
-  bool get isKg => p.unit.toLowerCase() == 'kg';
-  int get step => isKg ? 5 : 1;
-  int get maxQty =>
-      p.availableQuantity >= 1 ? p.availableQuantity.floor() : 9999;
+  double get step => orderQuantityStep(p);
+  double get minQty => minOrderQuantity(p);
+  double get maxQty => maxOrderQuantity(p);
 
   @override
   void initState() {
     super.initState();
-    final base = widget.initialQty > 0 ? widget.initialQty : (isKg ? 50 : 1);
-    qty = base.clamp(1, maxQty);
+    final base = widget.initialQty > 0 ? widget.initialQty : minQty;
+    qty = maxQty == 0 ? 0 : base.clamp(minQty, maxQty).toDouble();
   }
 
-  void change(int delta) =>
-      setState(() => qty = (qty + delta).clamp(1, maxQty));
+  void change(double delta) {
+    if (maxQty == 0) return;
+    setState(() => qty = (qty + delta).clamp(minQty, maxQty).toDouble());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -156,7 +157,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 IconButton.filled(
-                                  onPressed: () => change(-step),
+                                  onPressed: qty <= minQty
+                                      ? null
+                                      : () => change(-step),
                                   icon: const Icon(Icons.remove),
                                   iconSize: 28,
                                   style: IconButton.styleFrom(
@@ -166,14 +169,16 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                                   ),
                                 ),
                                 Text(
-                                  '$qty ${p.unit}',
+                                  '${quantityLabel(qty)} ${p.unit}',
                                   style: const TextStyle(
                                     fontSize: 26,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
                                 IconButton.filled(
-                                  onPressed: () => change(step),
+                                  onPressed: qty >= maxQty
+                                      ? null
+                                      : () => change(step),
                                   icon: const Icon(Icons.add),
                                   iconSize: 28,
                                   style: IconButton.styleFrom(
@@ -213,16 +218,18 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
               child: ElevatedButton(
-                onPressed: () {
-                  widget.onConfirm(qty);
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(l10n.cartUpdated),
-                      duration: const Duration(seconds: 1),
-                    ),
-                  );
-                },
+                onPressed: qty <= 0
+                    ? null
+                    : () {
+                        widget.onConfirm(qty);
+                        Navigator.pop(context);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(l10n.cartUpdated),
+                            duration: const Duration(seconds: 1),
+                          ),
+                        );
+                      },
                 child: Text(
                   '${inCart ? l10n.updateCart : l10n.addToCart}'
                   '  •  ${total.toStringAsFixed(3)} DT',

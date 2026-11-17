@@ -340,7 +340,7 @@ class ApiService {
     required String address,
     required String deliverySlot,
     String? note,
-    required Map<Product, int> cart,
+    required Map<Product, double> cart,
     required double latitude,
     required double longitude,
   }) async {

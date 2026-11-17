@@ -255,11 +255,12 @@ class _AccountPageState extends State<AccountPage> {
               width: 132,
               height: 132,
               decoration: const BoxDecoration(
-                color: Color(0xFFFFFDF8),
+                color: Colors.white,
                 shape: BoxShape.circle,
               ),
-              padding: const EdgeInsets.all(20),
-              child: Image.asset('assets/brand/el_marchi_app_icon.png'),
+              child: ClipOval(
+                child: Image.asset('assets/brand/el_marchi_app_icon.png'),
+              ),
             ),
           ),
 
@@ -451,7 +452,11 @@ class _AccountPageState extends State<AccountPage> {
                   : () => Navigator.pop(dialogContext, false),
               child: Text(strings.cancel),
             ),
-            TextButton(
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(dialogContext).colorScheme.error,
+                foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+              ),
               onPressed: deleting
                   ? null
                   : () async {
@@ -475,7 +480,16 @@ class _AccountPageState extends State<AccountPage> {
                         });
                       }
                     },
-              child: Text(strings.delete, style: TextStyle(color: Colors.red)),
+              child: deleting
+                  ? SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Theme.of(dialogContext).colorScheme.onError,
+                      ),
+                    )
+                  : Text(strings.delete),
             ),
           ],
         ),
@@ -590,15 +604,16 @@ class _AccountPageState extends State<AccountPage> {
             onTap: openEditProfile,
           ),
 
-          ListTile(
-            leading: const Icon(Icons.delete_outline, color: Colors.red),
-            title: Text(
-              strings.deleteMyAccount,
-              style: TextStyle(color: Colors.red),
+          if (role.toUpperCase() != 'SUPER_ADMIN')
+            ListTile(
+              leading: const Icon(Icons.delete_outline, color: Colors.red),
+              title: Text(
+                strings.deleteMyAccount,
+                style: TextStyle(color: Colors.red),
+              ),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+              onTap: confirmDeleteAccount,
             ),
-            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-            onTap: confirmDeleteAccount,
-          ),
 
           const SizedBox(height: 20),
 

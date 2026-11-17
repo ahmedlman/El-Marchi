@@ -7,7 +7,7 @@ import '../widgets/free_delivery_badge.dart';
 
 /// Same constructor as before, plus optional `isArabic` and `onShop`.
 class CartPage extends StatelessWidget {
-  final Map<Product, int> cartItems;
+  final Map<Product, double> cartItems;
   final Function(Product) onIncrease;
   final Function(Product) onDecrease;
   final VoidCallback onCheckout;
@@ -26,7 +26,7 @@ class CartPage extends StatelessWidget {
 
   static const double minOrder = 10.1;
 
-  double get total => cartItems.entries.fold(
+  double get total => cartItems.entries.fold<double>(
     0,
     (sum, item) => sum + item.key.price * item.value,
   );
@@ -62,11 +62,7 @@ class CartPage extends StatelessWidget {
             const SizedBox(height: 12),
             const FreeDeliveryBadge(),
             const SizedBox(height: 16),
-            Expanded(
-              child: cartItems.isEmpty
-                  ? buildEmpty(l10n)
-                  : buildList(),
-            ),
+            Expanded(child: cartItems.isEmpty ? buildEmpty(l10n) : buildList()),
             if (cartItems.isNotEmpty) buildSummary(l10n),
           ],
         ),
@@ -166,7 +162,7 @@ class CartPage extends StatelessWidget {
                     icon: const Icon(Icons.add_circle, color: AppColors.amber),
                   ),
                   Text(
-                    '$quantity ${product.unit}',
+                    '${quantityLabel(quantity)} ${product.unit}',
                     style: const TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 14,
@@ -208,10 +204,7 @@ class CartPage extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      l10n.subtotal,
-                      style: const TextStyle(fontSize: 17),
-                    ),
+                    Text(l10n.subtotal, style: const TextStyle(fontSize: 17)),
                     Text(
                       '${total.toStringAsFixed(3)} DT',
                       style: const TextStyle(fontSize: 17),
@@ -253,9 +246,7 @@ class CartPage extends StatelessWidget {
           const SizedBox(height: 10),
           ElevatedButton(
             onPressed: ok ? onCheckout : null,
-            child: Text(
-              '${l10n.checkout}  •  ${total.toStringAsFixed(3)} DT',
-            ),
+            child: Text('${l10n.checkout}  •  ${total.toStringAsFixed(3)} DT'),
           ),
         ],
       ),

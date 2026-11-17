@@ -761,7 +761,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteAccountWarning.
   ///
   /// In en, this message translates to:
-  /// **'Your personal data will be erased and you will no longer be able to sign in. This action cannot be undone.'**
+  /// **'Your orders will be archived with personal details removed, and your account will be disabled. This action cannot be undone.'**
   String get deleteAccountWarning;
 
   /// No description provided for @passwordToConfirm.

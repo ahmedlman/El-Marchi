@@ -345,7 +345,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteAccountPrompt => 'Delete my account?';
 
   @override
-  String get deleteAccountWarning => 'Your personal data will be erased and you will no longer be able to sign in. This action cannot be undone.';
+  String get deleteAccountWarning => 'Your orders will be archived with personal details removed, and your account will be disabled. This action cannot be undone.';
 
   @override
   String get passwordToConfirm => 'Password to confirm';

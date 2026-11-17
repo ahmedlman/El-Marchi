@@ -120,7 +120,7 @@ class AuthService {
     throw Exception(_getError(data));
   }
 
-  // DELETE MY ACCOUNT (personal data is erased, order history is kept)
+  // DELETE MY ACCOUNT (personal data is erased and orders are archived)
   static Future<void> deleteMe({String? password}) async {
     final token = await _storage.read(key: _tokenKey);
 
@@ -139,7 +139,11 @@ class AuthService {
     });
     request.body = jsonEncode({'password': password});
 
-    final response = await http.Response.fromStream(await request.send());
+    final streamedResponse = await request.send().timeout(
+      const Duration(seconds: 30),
+    );
+    final response = await http.Response.fromStream(streamedResponse)
+        .timeout(const Duration(seconds: 30));
 
     if (response.statusCode == 204 || response.statusCode == 200) {
       await _storage.delete(key: _tokenKey);

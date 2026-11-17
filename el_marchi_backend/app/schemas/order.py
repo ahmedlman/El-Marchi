@@ -81,6 +81,7 @@ class OrderOut(BaseModel):
     customer_name: str | None
     customer_phone: str | None
     status: OrderStatus
+    is_archived: bool
     total_amount: float
     delivery_city: str
     delivery_address: str | None

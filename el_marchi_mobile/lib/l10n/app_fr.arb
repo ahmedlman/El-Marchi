@@ -138,7 +138,7 @@
   "inviteAdminCode": "Code d’invitation admin",
   "logoutSuccess": "Déconnexion réussie",
   "deleteAccountPrompt": "Supprimer mon compte ?",
-  "deleteAccountWarning": "Vos données personnelles seront effacées et vous ne pourrez plus vous connecter. Cette action est irréversible.",
+  "deleteAccountWarning": "Vos commandes seront archivées sans données personnelles et votre compte sera désactivé. Cette action est irréversible.",
   "passwordToConfirm": "Mot de passe pour confirmer",
   "cancel": "Annuler",
   "delete": "Supprimer",

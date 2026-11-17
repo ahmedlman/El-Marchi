@@ -146,12 +146,13 @@ class _BrandMark extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      padding: const EdgeInsets.all(22),
       decoration: const BoxDecoration(
-        color: Color(0xFFFFFDF8),
+        color: Colors.white,
         shape: BoxShape.circle,
       ),
-      child: Image.asset('assets/brand/el_marchi_app_icon.png'),
+      child: ClipOval(
+        child: Image.asset('assets/brand/el_marchi_app_icon.png'),
+      ),
     );
   }
 }
