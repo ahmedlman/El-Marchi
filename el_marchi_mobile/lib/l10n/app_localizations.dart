@@ -686,6 +686,48 @@ abstract class AppLocalizations {
   /// **'Account created successfully. Sign in now.'**
   String get accountCreated;
 
+  /// No description provided for @fillRequiredFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Please complete all required fields.'**
+  String get fillRequiredFields;
+
+  /// No description provided for @wholesalerApprovalPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Your wholesaler account is awaiting admin approval.'**
+  String get wholesalerApprovalPending;
+
+  /// No description provided for @pendingWholesalersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending wholesalers'**
+  String get pendingWholesalersTitle;
+
+  /// No description provided for @noPendingWholesalers.
+  ///
+  /// In en, this message translates to:
+  /// **'No wholesaler applications are waiting for approval.'**
+  String get noPendingWholesalers;
+
+  /// No description provided for @approveWholesaler.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get approveWholesaler;
+
+  /// No description provided for @wholesalerApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Wholesaler account approved.'**
+  String get wholesalerApproved;
+
+  /// No description provided for @loadingPendingWholesalersFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load pending wholesalers.'**
+  String get loadingPendingWholesalersFailed;
+
   /// No description provided for @signInNow.
   ///
   /// In en, this message translates to:

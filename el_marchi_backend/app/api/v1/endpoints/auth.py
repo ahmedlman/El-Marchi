@@ -7,7 +7,7 @@ import secrets
 
 from firebase_admin import auth as firebase_auth
 from firebase_admin.exceptions import FirebaseError
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, require_roles
 from app.core.security import (
     DUMMY_HASH,
     create_access_token,
@@ -16,7 +16,6 @@ from app.core.security import (
 )
 from app.db.session import get_db
 from app.models.user import User, UserRole
-from app.core.config import settings
 from app.schemas.user import (
     DeleteAccountIn,
     FirebaseLoginIn,
@@ -24,34 +23,30 @@ from app.schemas.user import (
     RegisterIn,
     TokenOut,
     UserOut,
+    normalize_phone,
 )
 
 router = APIRouter()
+ADMIN_ROLES = (UserRole.ADMIN, UserRole.SUPER_ADMIN)
 
 
 @router.post("/register", response_model=UserOut, status_code=201)
 def register(payload: RegisterIn, db: Session = Depends(get_db)):
-    # payload.email is already lower-cased by the schema.
-    if db.query(User).filter(func.lower(User.email) == payload.email).first():
+    if payload.email and db.query(User).filter(
+        func.lower(User.email) == payload.email
+    ).first():
         raise HTTPException(status_code=409, detail="Email already registered")
 
-    if payload.phone and db.query(User).filter(User.phone == payload.phone).first():
+    if db.query(User).filter(User.phone == payload.phone).first():
         raise HTTPException(status_code=409, detail="Phone already registered")
-
-    role = UserRole(payload.role)
-    if role == UserRole.ADMIN:
-        invite = settings.admin_invite_code
-        if not invite or not payload.admin_invite_code or not secrets.compare_digest(
-            payload.admin_invite_code, invite
-        ):
-            raise HTTPException(status_code=403, detail="Invalid admin invite code")
 
     user = User(
         full_name=payload.full_name,
         email=payload.email,
         phone=payload.phone,
         password_hash=hash_password(payload.password),
-        role=role,
+        role=payload.role,
+        is_active=payload.role == UserRole.CLIENT,
         preferred_language=payload.preferred_language,
     )
 
@@ -68,21 +63,79 @@ def register(payload: RegisterIn, db: Session = Depends(get_db)):
     return user
 
 
+@router.get(
+    "/admin/wholesalers/pending",
+    response_model=list[UserOut],
+)
+def pending_wholesalers(
+    db: Session = Depends(get_db),
+    _: User = Depends(require_roles(*ADMIN_ROLES)),
+):
+    return (
+        db.query(User)
+        .filter(
+            User.role == UserRole.WHOLESALER,
+            User.is_active.is_(False),
+        )
+        .order_by(User.id)
+        .all()
+    )
+
+
+@router.patch(
+    "/admin/wholesalers/{user_id}/approve",
+    response_model=UserOut,
+)
+def approve_wholesaler(
+    user_id: int,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_roles(*ADMIN_ROLES)),
+):
+    user = (
+        db.query(User)
+        .filter(User.id == user_id, User.role == UserRole.WHOLESALER)
+        .with_for_update()
+        .first()
+    )
+    if user is None:
+        raise HTTPException(status_code=404, detail="Wholesaler not found")
+
+    if not user.is_active:
+        user.is_active = True
+        db.commit()
+        db.refresh(user)
+
+    return user
+
+
 @router.post("/login", response_model=TokenOut)
 def login(
     form: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db),
 ):
-    email = form.username.strip().lower()
-    user = db.query(User).filter(func.lower(User.email) == email).first()
+    try:
+        phone = normalize_phone(form.username)
+    except ValueError:
+        phone = None
+    user = (
+        db.query(User).filter(User.phone == phone).first()
+        if phone
+        else None
+    )
 
-    # Always run one bcrypt check so response time doesn't reveal valid emails.
+    # Always run one bcrypt check so response time doesn't reveal valid phones.
     password_ok = verify_password(
         form.password, user.password_hash if user else DUMMY_HASH
     )
 
     if not user or not password_ok:
-        raise HTTPException(status_code=401, detail="Incorrect email or password")
+        raise HTTPException(status_code=401, detail="Incorrect phone number or password")
+
+    if not user.is_active and user.role == UserRole.WHOLESALER:
+        raise HTTPException(
+            status_code=403,
+            detail="wholesaler_pending_approval",
+        )
 
     if not user.is_active:
         raise HTTPException(status_code=403, detail="Account is disabled")

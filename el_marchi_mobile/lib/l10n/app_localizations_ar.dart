@@ -309,6 +309,27 @@ class AppLocalizationsAr extends AppLocalizations {
   String get accountCreated => 'تم إنشاء الحساب بنجاح. سجّل الدخول الآن.';
 
   @override
+  String get fillRequiredFields => 'يرجى ملء جميع الحقول المطلوبة.';
+
+  @override
+  String get wholesalerApprovalPending => 'حساب تاجر الجملة بانتظار موافقة المسؤول.';
+
+  @override
+  String get pendingWholesalersTitle => 'تجار الجملة بانتظار الموافقة';
+
+  @override
+  String get noPendingWholesalers => 'لا توجد طلبات تاجر جملة بانتظار الموافقة.';
+
+  @override
+  String get approveWholesaler => 'موافقة';
+
+  @override
+  String get wholesalerApproved => 'تمت الموافقة على حساب تاجر الجملة.';
+
+  @override
+  String get loadingPendingWholesalersFailed => 'تعذر تحميل طلبات تجار الجملة.';
+
+  @override
   String get signInNow => 'تسجيل الدخول';
 
   @override
@@ -949,6 +970,27 @@ class AppLocalizationsArTn extends AppLocalizationsAr {
 
   @override
   String get accountCreated => 'عملنا الحساب بنجاح. ادخل توّة.';
+
+  @override
+  String get fillRequiredFields => 'عبّي الخانات الكل اللازمة.';
+
+  @override
+  String get wholesalerApprovalPending => 'حساب تاجر الجملة يستنى في موافقة المسؤول.';
+
+  @override
+  String get pendingWholesalersTitle => 'تجار الجملة يستناو الموافقة';
+
+  @override
+  String get noPendingWholesalers => 'ما فماش طلبات تاجر جملة تستنى الموافقة.';
+
+  @override
+  String get approveWholesaler => 'وافق';
+
+  @override
+  String get wholesalerApproved => 'تمت الموافقة على حساب تاجر الجملة.';
+
+  @override
+  String get loadingPendingWholesalersFailed => 'ما نجّمنّاش نحملوا طلبات تجار الجملة.';
 
   @override
   String get signInNow => 'ادخل';

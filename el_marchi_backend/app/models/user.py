@@ -27,11 +27,11 @@ class User(Base):
         nullable=False,
     )
 
-    email: Mapped[str] = mapped_column(
+    email: Mapped[str | None] = mapped_column(
         String(255),
         unique=True,
         index=True,
-        nullable=False,
+        nullable=True,
     )
     firebase_uid: Mapped[str] = mapped_column(
         String(128),

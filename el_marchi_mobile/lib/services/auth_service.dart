@@ -15,6 +15,7 @@ class AuthService {
     required String fullName,
     required String phone,
     required String password,
+    required String role,
     String language = 'ar',
   }) async {
     final response = await http.post(
@@ -27,6 +28,7 @@ class AuthService {
         'full_name': fullName,
         'phone': phone,
         'password': password,
+        'role': role,
         'preferred_language': language,
       }),
     );
@@ -172,7 +174,17 @@ class AuthService {
       }
 
       if (detail is List) {
-        return detail.map((item) => item['msg'] ?? item.toString()).join(', ');
+        return detail
+            .map((item) {
+              if (item is! Map) return item.toString();
+              final location = item['loc'];
+              final field = location is List && location.length > 1
+                  ? location.skip(1).join('.')
+                  : '';
+              final message = item['msg']?.toString() ?? item.toString();
+              return field.isEmpty ? message : '$field: $message';
+            })
+            .join(', ');
       }
     }
 

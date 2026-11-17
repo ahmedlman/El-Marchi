@@ -1,5 +1,4 @@
 import re
-from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
@@ -22,14 +21,11 @@ def normalize_phone(value: str | None) -> str | None:
 
 class RegisterIn(BaseModel):
     full_name: str = Field(min_length=2, max_length=120)
-    email: EmailStr
-    phone: str | None = Field(default=None, max_length=30)
+    email: EmailStr | None = None
+    phone: str = Field(min_length=8, max_length=30)
     password: str = Field(min_length=8, max_length=72)
+    role: UserRole = UserRole.CLIENT
     preferred_language: str = "ar"
-    # Role chosen on the register screen. SUPER_ADMIN can never be self-assigned.
-    role: Literal["CLIENT", "WHOLESALER", "ADMIN"] = "CLIENT"
-    # Only needed when role == "ADMIN".
-    admin_invite_code: str | None = None
 
     @field_validator("full_name")
     @classmethod
@@ -41,13 +37,23 @@ class RegisterIn(BaseModel):
 
     @field_validator("email")
     @classmethod
-    def lowercase_email(cls, value: str) -> str:
-        return value.strip().lower()
+    def lowercase_email(cls, value: str | None) -> str | None:
+        return value.strip().lower() if value else None
 
     @field_validator("phone")
     @classmethod
-    def validate_phone(cls, value: str | None) -> str | None:
-        return normalize_phone(value)
+    def validate_phone(cls, value: str) -> str:
+        phone = normalize_phone(value)
+        if phone is None:
+            raise ValueError("Phone number is required")
+        return phone
+
+    @field_validator("role")
+    @classmethod
+    def validate_public_role(cls, value: UserRole) -> UserRole:
+        if value not in (UserRole.CLIENT, UserRole.WHOLESALER):
+            raise ValueError("Only client and wholesaler accounts can be registered")
+        return value
 
     @field_validator("password")
     @classmethod
@@ -68,10 +74,11 @@ class RegisterIn(BaseModel):
 class UserOut(BaseModel):
     id: int
     full_name: str
-    email: EmailStr
+    email: EmailStr | None
     phone: str | None
     role: UserRole
     preferred_language: str
+    is_active: bool
 
     model_config = ConfigDict(from_attributes=True)
 

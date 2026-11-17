@@ -32,7 +32,8 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
 
       final user = await AuthService.getMe();
 
-      if (user['role']?.toString().toLowerCase() != 'admin') {
+      final role = user['role']?.toString().toLowerCase();
+      if (role != 'admin' && role != 'super_admin') {
         throw Exception(l10n.adminOnly);
       }
 

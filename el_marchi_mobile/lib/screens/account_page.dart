@@ -25,6 +25,7 @@ class _AccountPageState extends State<AccountPage> {
   bool obscurePassword = true;
   bool isLoading = false;
   bool isCheckingSession = true;
+  String selectedRegistrationRole = 'CLIENT';
 
   Map<String, dynamic>? currentUser;
   String? errorMessage;
@@ -73,6 +74,20 @@ class _AccountPageState extends State<AccountPage> {
   Future<void> submitAuth() async {
     FocusScope.of(context).unfocus();
 
+    final missingRequiredField =
+        phoneController.text.trim().isEmpty ||
+        passwordController.text.isEmpty ||
+        (!isLogin && fullNameController.text.trim().isEmpty);
+    if (missingRequiredField) {
+      setState(() => errorMessage = l10n.fillRequiredFields);
+      return;
+    }
+
+    if (!isLogin && passwordController.text.length < 8) {
+      setState(() => errorMessage = l10n.passwordTooShort);
+      return;
+    }
+
     setState(() {
       isLoading = true;
       errorMessage = null;
@@ -97,32 +112,52 @@ class _AccountPageState extends State<AccountPage> {
           widget.onAuthenticated!(user);
         } else {
           final role = user['role']?.toString().toLowerCase();
-          if (role == 'wholesaler' || role == 'grossiste' || role == 'admin') {
+          if (role == 'wholesaler' ||
+              role == 'grossiste' ||
+              role == 'admin' ||
+              role == 'super_admin') {
             navigateByRole(role!);
           }
         }
       } else {
-        await AuthService.register(
+        final registeredUser = await AuthService.register(
           fullName: fullNameController.text.trim(),
           phone: phoneController.text.trim(),
           password: passwordController.text,
+          role: selectedRegistrationRole,
         );
 
         if (!mounted) return;
 
+        final waitingForApproval =
+            registeredUser['role']?.toString().toUpperCase() == 'WHOLESALER' &&
+            registeredUser['is_active'] != true;
         setState(() {
           isLogin = true;
+          selectedRegistrationRole = 'CLIENT';
+          fullNameController.clear();
+          phoneController.clear();
           passwordController.clear();
         });
 
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l10n.accountCreated)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              waitingForApproval
+                  ? l10n.wholesalerApprovalPending
+                  : l10n.accountCreated,
+            ),
+          ),
+        );
       }
     } catch (e) {
       if (!mounted) return;
 
       setState(() {
-        errorMessage = e.toString().replaceFirst('Exception: ', '');
+        final message = e.toString().replaceFirst('Exception: ', '');
+        errorMessage = message == 'wholesaler_pending_approval'
+            ? l10n.wholesalerApprovalPending
+            : message;
       });
     } finally {
       if (mounted) {
@@ -136,6 +171,7 @@ class _AccountPageState extends State<AccountPage> {
   void navigateByRole(String role) {
     switch (role.toLowerCase()) {
       case 'admin':
+      case 'super_admin':
       case 'wholesaler':
       case 'grossiste':
         Navigator.push(
@@ -165,8 +201,11 @@ class _AccountPageState extends State<AccountPage> {
 
     setState(() {
       currentUser = null;
+      fullNameController.clear();
+      phoneController.clear();
       passwordController.clear();
       isLogin = true;
+      selectedRegistrationRole = 'CLIENT';
     });
 
     widget.onSignedOut?.call();
@@ -252,6 +291,10 @@ class _AccountPageState extends State<AccountPage> {
               setState(() {
                 isLogin = value.first;
                 errorMessage = null;
+                selectedRegistrationRole = 'CLIENT';
+                fullNameController.clear();
+                phoneController.clear();
+                passwordController.clear();
               });
             },
           ),
@@ -263,6 +306,29 @@ class _AccountPageState extends State<AccountPage> {
               controller: fullNameController,
               label: strings.fullName,
               icon: Icons.person_outline,
+            ),
+            const SizedBox(height: 15),
+            Text(
+              strings.signUpAs,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 8),
+            SegmentedButton<String>(
+              segments: [
+                ButtonSegment(
+                  value: 'CLIENT',
+                  label: Text(strings.client),
+                  icon: const Icon(Icons.shopping_bag_outlined),
+                ),
+                ButtonSegment(
+                  value: 'WHOLESALER',
+                  label: Text(strings.wholesaler),
+                  icon: const Icon(Icons.storefront_outlined),
+                ),
+              ],
+              selected: {selectedRegistrationRole},
+              onSelectionChanged: (selection) =>
+                  setState(() => selectedRegistrationRole = selection.first),
             ),
             const SizedBox(height: 15),
           ],

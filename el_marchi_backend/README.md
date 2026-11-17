@@ -35,17 +35,19 @@ Image files that were already lost from the hosted container must be uploaded
 again after the persistent disk is configured.
 
 ## First API workflow
-1. Register a wholesaler: `POST /api/v1/auth/register` with role `wholesaler`.
-2. Register a buyer: `POST /api/v1/auth/register` with role `buyer`.
-3. Login: `POST /api/v1/auth/login` using form fields `username` (email) and `password`.
+1. Register a client or wholesaler: `POST /api/v1/auth/register` with `full_name`, `phone`, `password`, and role `CLIENT` or `WHOLESALER`. Email is optional.
+2. Client accounts are active immediately. Wholesaler accounts remain pending until an administrator approves them.
+3. Login: `POST /api/v1/auth/login` using form fields `username` (phone number) and `password`.
 4. Copy the bearer token into Swagger's Authorize dialog.
-5. Wholesaler creates products: `POST /api/v1/products`.
-6. Buyer browses: `GET /api/v1/products`.
-7. Buyer places an order: `POST /api/v1/orders`.
-8. Users can record market price observations: `POST /api/v1/prices`.
+5. Administrators review pending wholesalers at `GET /api/v1/auth/admin/wholesalers/pending` and approve them at `PATCH /api/v1/auth/admin/wholesalers/{user_id}/approve`.
+6. Approved wholesalers create products: `POST /api/v1/products`.
+7. Clients browse: `GET /api/v1/products`.
+8. Clients place orders: `POST /api/v1/orders`.
+9. Users can record market price observations: `POST /api/v1/prices`.
 
 ## Main endpoints
 - `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `GET /api/v1/auth/me`
+- `GET /api/v1/auth/admin/wholesalers/pending`, `PATCH /api/v1/auth/admin/wholesalers/{user_id}/approve`
 - `GET/POST /api/v1/products`
 - `POST /api/v1/orders`, `GET /api/v1/orders/mine`, `PATCH /api/v1/orders/{id}/status`
 - `POST /api/v1/prices`, `GET /api/v1/prices`, `GET /api/v1/prices/summary`
@@ -57,7 +59,7 @@ again after the persistent disk is configured.
 ## Important before production
 This is a development scaffold, not a production-ready deployment. Before real users/data:
 - Replace JWT secret; keep secrets outside source control.
-- Add Alembic migrations (do not rely on `create_all`).
+- Keep schema changes in Alembic migrations; do not rely on `create_all`.
 - Add role/ownership tests, rate limiting, audit logs, phone verification, password reset.
 - Validate stock/order transitions under database transactions and row locks.
 - Add image storage, moderation, notifications, payment/delivery workflows.

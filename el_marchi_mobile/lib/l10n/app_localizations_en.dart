@@ -309,6 +309,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountCreated => 'Account created successfully. Sign in now.';
 
   @override
+  String get fillRequiredFields => 'Please complete all required fields.';
+
+  @override
+  String get wholesalerApprovalPending => 'Your wholesaler account is awaiting admin approval.';
+
+  @override
+  String get pendingWholesalersTitle => 'Pending wholesalers';
+
+  @override
+  String get noPendingWholesalers => 'No wholesaler applications are waiting for approval.';
+
+  @override
+  String get approveWholesaler => 'Approve';
+
+  @override
+  String get wholesalerApproved => 'Wholesaler account approved.';
+
+  @override
+  String get loadingPendingWholesalersFailed => 'Could not load pending wholesalers.';
+
+  @override
   String get signInNow => 'Sign in';
 
   @override

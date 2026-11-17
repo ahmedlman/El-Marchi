@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import 'account_page.dart';
 import 'admin_orders_page.dart';
+import 'admin_users_page.dart';
 import 'wholesaler_stats_page.dart';
 import 'wholesaler_products_page.dart';
 import 'wholesaler_orders_page.dart';
@@ -47,14 +48,12 @@ List<NavItem> navItemsForRole(
         ),
       ];
     case 'admin':
+    case 'super_admin':
       return [
         NavItem(
           localizations?.users ?? 'Utilisateurs',
           Icons.people_outline,
-          _ComingSoonPage(
-            title: localizations?.users ?? 'Utilisateurs',
-            message: localizations?.comingSoon ?? 'À développer',
-          ),
+          const AdminUsersPage(),
         ),
         NavItem(
           localizations?.adminOrders ?? 'Commandes',
@@ -98,7 +97,11 @@ class _MainShellState extends State<MainShell> {
 
   String get _normalizedRole {
     final role = widget.role.trim().toLowerCase();
-    return role == 'grossiste' ? 'wholesaler' : role;
+    return switch (role) {
+      'grossiste' => 'wholesaler',
+      'super_admin' => 'admin',
+      _ => role,
+    };
   }
 
   @override

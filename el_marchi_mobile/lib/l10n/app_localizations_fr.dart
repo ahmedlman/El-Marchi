@@ -309,6 +309,27 @@ class AppLocalizationsFr extends AppLocalizations {
   String get accountCreated => 'Compte créé avec succès. Connectez-vous maintenant.';
 
   @override
+  String get fillRequiredFields => 'Veuillez remplir tous les champs obligatoires.';
+
+  @override
+  String get wholesalerApprovalPending => 'Votre compte grossiste attend l’approbation d’un administrateur.';
+
+  @override
+  String get pendingWholesalersTitle => 'Grossistes en attente';
+
+  @override
+  String get noPendingWholesalers => 'Aucune inscription grossiste en attente.';
+
+  @override
+  String get approveWholesaler => 'Approuver';
+
+  @override
+  String get wholesalerApproved => 'Compte grossiste approuvé.';
+
+  @override
+  String get loadingPendingWholesalersFailed => 'Impossible de charger les grossistes en attente.';
+
+  @override
   String get signInNow => 'Se connecter';
 
   @override
