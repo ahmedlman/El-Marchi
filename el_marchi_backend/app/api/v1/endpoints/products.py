@@ -1,3 +1,4 @@
+from urllib.parse import urlparse
 from uuid import uuid4
 
 from fastapi import (
@@ -7,6 +8,7 @@ from fastapi import (
     File,
     HTTPException,
     Query,
+    Response,
     UploadFile,
 )
 from sqlalchemy import func
@@ -14,19 +16,22 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.db.session import get_db
-from app.core.storage import PRODUCT_UPLOADS_DIR, has_durable_upload_storage
 from app.models.product import Product
+from app.models.product_image import ProductImage
 from app.models.user import User, UserRole
 from app.schemas.product import ProductCreate, ProductOut, ProductUpdate
+
 router = APIRouter()
 
 MAX_IMAGE_SIZE = 5 * 1024 * 1024  # 5 MB
 
 ALLOWED_IMAGE_TYPES = {
-    "image/jpeg": ".jpg",
-    "image/png": ".png",
-    "image/webp": ".webp",
+    "image/jpeg",
+    "image/png",
+    "image/webp",
 }
+
+
 def is_valid_image(data: bytes, content_type: str) -> bool:
     if content_type == "image/jpeg":
         return data.startswith(b"\xff\xd8\xff")
@@ -42,6 +47,68 @@ def is_valid_image(data: bytes, content_type: str) -> bool:
         )
 
     return False
+
+
+def _image_id_from_url(image_url: str | None) -> str | None:
+    if not image_url:
+        return None
+
+    image_path = urlparse(image_url).path
+    image_prefix = "/api/v1/products/images/"
+    if not image_path.startswith(image_prefix):
+        return None
+
+    image_id = image_path.removeprefix(image_prefix)
+    if len(image_id) != 32 or any(
+        char not in "0123456789abcdef" for char in image_id
+    ):
+        raise HTTPException(status_code=400, detail="Invalid product image URL")
+    return image_id
+
+
+def _attach_uploaded_image(
+    db: Session,
+    image_url: str | None,
+    product: Product,
+    user: User,
+) -> str | None:
+    image_id = _image_id_from_url(image_url)
+    if image_id is None:
+        return None
+
+    image = db.query(ProductImage).filter(ProductImage.id == image_id).first()
+    if not image:
+        raise HTTPException(status_code=404, detail="Uploaded product image not found")
+    if image.owner_id != user.id:
+        raise HTTPException(status_code=403, detail="Not authorized to use this image")
+    if image.product_id not in (None, product.id):
+        raise HTTPException(status_code=409, detail="This image is already in use")
+
+    image.product_id = product.id
+    return image_id
+
+
+def _delete_replaced_image(
+    db: Session,
+    image_url: str | None,
+    product_id: int,
+    replacement_image_id: str | None,
+) -> None:
+    old_image_id = _image_id_from_url(image_url)
+    if old_image_id is None or old_image_id == replacement_image_id:
+        return
+
+    old_image = (
+        db.query(ProductImage)
+        .filter(
+            ProductImage.id == old_image_id,
+            ProductImage.product_id == product_id,
+        )
+        .first()
+    )
+    if old_image:
+        db.delete(old_image)
+
 
 @router.get("", response_model=list[ProductOut])
 def list_products(
@@ -93,6 +160,27 @@ def list_products(
 
     return query.order_by(Product.id.desc()).offset(skip).limit(limit).all()
 
+
+@router.get("/images/{image_id}")
+def get_product_image(
+    image_id: str,
+    db: Session = Depends(get_db),
+):
+    image = (
+        db.query(ProductImage)
+        .filter(ProductImage.id == image_id, ProductImage.product_id.is_not(None))
+        .first()
+    )
+    if not image:
+        raise HTTPException(status_code=404, detail="Product image not found")
+
+    return Response(
+        content=image.data,
+        media_type=image.content_type,
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
 @router.get("/my", response_model=list[ProductOut])
 def list_my_products(
     skip: int = Query(0, ge=0),
@@ -125,6 +213,8 @@ def create_product(
 
     try:
         db.add(product)
+        db.flush()
+        _attach_uploaded_image(db, product.image_url, product, user)
         db.commit()
         db.refresh(product)
     except Exception:
@@ -147,6 +237,9 @@ def create_products_bulk(
 
     try:
         db.add_all(products)
+        db.flush()
+        for product in products:
+            _attach_uploaded_image(db, product.image_url, product, user)
         db.commit()
         for product in products:
             db.refresh(product)
@@ -158,71 +251,55 @@ def create_products_bulk(
 @router.post("/upload-image")
 async def upload_product_image(
     file: UploadFile = File(...),
+    db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    if user.role != UserRole.WHOLESALER:
-        raise HTTPException(
-            status_code=403,
-            detail="Only wholesalers can upload product images",
-        )
-
-    if not has_durable_upload_storage():
-        raise HTTPException(
-            status_code=503,
-            detail=(
-                "Persistent product image storage is not configured. "
-                "Attach a Render disk at /var/data and set "
-                "UPLOADS_DIR=/var/data/uploads."
-            ),
-        )
-
-    extension = ALLOWED_IMAGE_TYPES.get(file.content_type)
-
-    if not extension:
-        raise HTTPException(
-            status_code=400,
-            detail="Only JPG, PNG and WEBP images are allowed",
-        )
-
-    # Read the image signature (first bytes).
-    header = await file.read(12)
-
-    if not is_valid_image(header, file.content_type):
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid image file",
-        )
-
-    filename = f"{uuid4().hex}{extension}"
-    file_path = PRODUCT_UPLOADS_DIR / filename
-    total_size = len(header)
-
     try:
-        with file_path.open("wb") as destination:
-            destination.write(header)
+        if user.role != UserRole.WHOLESALER:
+            raise HTTPException(
+                status_code=403,
+                detail="Only wholesalers can upload product images",
+            )
 
-            while chunk := await file.read(1024 * 1024):
-                total_size += len(chunk)
+        if file.content_type not in ALLOWED_IMAGE_TYPES:
+            raise HTTPException(
+                status_code=400,
+                detail="Only JPG, PNG and WEBP images are allowed",
+            )
 
-                if total_size > MAX_IMAGE_SIZE:
-                    raise HTTPException(
-                        status_code=413,
-                        detail="Image size must not exceed 5 MB",
-                    )
+        header = await file.read(12)
+        if not is_valid_image(header, file.content_type):
+            raise HTTPException(status_code=400, detail="Invalid image file")
 
-                destination.write(chunk)
+        image_data = bytearray(header)
+        while chunk := await file.read(1024 * 1024):
+            image_data.extend(chunk)
+            if len(image_data) > MAX_IMAGE_SIZE:
+                raise HTTPException(
+                    status_code=413,
+                    detail="Image size must not exceed 5 MB",
+                )
 
+        image_id = uuid4().hex
+        image = ProductImage(
+            id=image_id,
+            owner_id=user.id,
+            content_type=file.content_type,
+            data=bytes(image_data),
+        )
+        db.add(image)
+        db.commit()
         return {
-            "image_url": f"/uploads/products/{filename}",
-            "filename": filename,
+            "image_url": f"/api/v1/products/images/{image_id}",
+            "filename": image_id,
         }
-
     except Exception:
-        file_path.unlink(missing_ok=True)
+        db.rollback()
         raise
-
     finally:
         await file.close()
+
+
 def _get_manageable_product(
     db: Session,
     product_id: int,
@@ -265,10 +342,19 @@ def update_product(
         if not changes:
             raise HTTPException(status_code=400, detail="No changes provided")
 
+        previous_image_url = product.image_url
         for field, value in changes.items():
             if field != "description" and value is None:
                 raise HTTPException(status_code=422, detail=f"{field} cannot be null")
             setattr(product, field, value)
+
+        if "image_url" in changes:
+            replacement_image_id = _image_id_from_url(product.image_url)
+            _delete_replaced_image(
+                db, previous_image_url, product.id, replacement_image_id
+            )
+            db.flush()
+            _attach_uploaded_image(db, product.image_url, product, user)
 
         db.commit()
         db.refresh(product)

@@ -24,18 +24,15 @@ Backend starter for a Tunisian wholesale marketplace. Initial scope: wholesalers
 3. Copy `.env.example` to `.env` and set `DATABASE_URL` host to `localhost`.
 4. Run: `uvicorn app.main:app --reload`
 
-## Product image storage on Render
-Product images are saved under `UPLOADS_DIR/products` and served from `/uploads`.
-For persistent uploads on Render, attach a persistent disk to the API service
-(for example, mounted at `/var/data`) and set `UPLOADS_DIR` to
-`/var/data/uploads`. Keep the mount path and environment variable stable across
-deployments. The default `app/uploads` directory is intended for local
-development and is not persistent on a hosted container. The upload endpoint
-returns an explicit configuration error on Render until it detects that disk
-mount, rather than reporting success for an image that could disappear after a
-restart. Use a Render plan that supports persistent disks.
-Image files that were already lost from the hosted container must be uploaded
-again after the persistent disk is configured.
+## Product image storage
+New product images (JPG, PNG, or WEBP, up to 5 MB) are stored as binary data in
+the `product_images` PostgreSQL table. `products.image_url` stores the API URL
+used to retrieve each image; it does not contain the image bytes. This keeps
+product-list queries from loading every image into memory. No Render disk is
+required. Legacy `/uploads` URLs are still served when their files exist on the
+filesystem; photos already lost from an ephemeral deployment must be uploaded
+again.
+Apply the schema migration with `alembic upgrade head` before deploying the API.
 
 ## Account deletion and order history
 Deleting an account anonymizes the user and archives their orders rather than
