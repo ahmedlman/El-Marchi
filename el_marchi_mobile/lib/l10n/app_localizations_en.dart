@@ -105,6 +105,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get productAdded => 'Product added successfully';
 
   @override
+  String get productSavedWithoutImage => 'Product saved, but its photo could not be uploaded. Configure Render persistent storage to add product photos.';
+
+  @override
   String get productUpdated => 'Product updated successfully';
 
   @override

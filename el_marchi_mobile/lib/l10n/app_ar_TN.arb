@@ -32,6 +32,7 @@
   "refresh": "تحديث",
   "editProduct": "بدّل السلعة",
   "productAdded": "زدنا السلعة بنجاح",
+  "productSavedWithoutImage": "تسجّلت السلعة، أما ما نجموش نرفعو التصويرة. يلزم إعداد التخزين الدائم في Render باش تزيد الصور.",
   "productUpdated": "بدّلنا السلعة بنجاح",
   "noWholesalerProducts": "ما عندك حتى سلعة توّة",
   "stockLabel": "المخزون",

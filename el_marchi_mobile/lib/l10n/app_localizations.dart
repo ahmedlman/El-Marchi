@@ -290,6 +290,12 @@ abstract class AppLocalizations {
   /// **'Product added successfully'**
   String get productAdded;
 
+  /// No description provided for @productSavedWithoutImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Product saved, but its photo could not be uploaded. Configure Render persistent storage to add product photos.'**
+  String get productSavedWithoutImage;
+
   /// No description provided for @productUpdated.
   ///
   /// In en, this message translates to:

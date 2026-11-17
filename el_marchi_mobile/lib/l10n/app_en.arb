@@ -33,6 +33,7 @@
   "refresh": "Refresh",
   "editProduct": "Edit product",
   "productAdded": "Product added successfully",
+  "productSavedWithoutImage": "Product saved, but its photo could not be uploaded. Configure Render persistent storage to add product photos.",
   "productUpdated": "Product updated successfully",
   "noWholesalerProducts": "You have no products yet",
   "stockLabel": "Stock",

@@ -105,6 +105,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get productAdded => 'Produit ajouté avec succès';
 
   @override
+  String get productSavedWithoutImage => 'Produit enregistré, mais sa photo n’a pas pu être téléversée. Configurez le stockage persistant Render pour ajouter des photos.';
+
+  @override
   String get productUpdated => 'Produit modifié avec succès';
 
   @override

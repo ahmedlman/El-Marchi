@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:el_marchi_mobile/l10n/app_localizations.dart';
 import 'package:el_marchi_mobile/screens/create_product_page.dart';
 import 'package:el_marchi_mobile/screens/wholesaler_products_page.dart';
@@ -13,6 +15,24 @@ Widget testApp(Widget home) => MaterialApp(
 );
 
 void main() {
+  test('saves product details when image upload fails', () async {
+    var productSaved = false;
+    String? savedImageUrl = 'unexpected';
+
+    final result = await saveProductWithOptionalImage(
+      image: File('product.jpg'),
+      uploadImage: (_) async => throw Exception('persistent storage missing'),
+      saveProduct: (imageUrl) async {
+        productSaved = true;
+        savedImageUrl = imageUrl;
+      },
+    );
+
+    expect(productSaved, isTrue);
+    expect(savedImageUrl, isNull);
+    expect(result.imageUploadError, 'persistent storage missing');
+  });
+
   testWidgets('add action opens the product form', (tester) async {
     await tester.pumpWidget(testApp(const WholesalerProductsPage()));
     await tester.pump();

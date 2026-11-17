@@ -116,18 +116,23 @@ class _WholesalerProductsPageState extends State<WholesalerProductsPage> {
 
   Future<void> _openProductForm({Product? product}) async {
     final strings = AppLocalizations.of(context)!;
-    final saved = await Navigator.push<bool>(
+    final result = await Navigator.push<ProductSaveResult>(
       context,
       MaterialPageRoute(builder: (_) => CreateProductPage(product: product)),
     );
 
-    if (saved != true || !mounted) return;
+    if (result == null || !mounted) return;
 
     reloadProducts();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          product == null ? strings.productAdded : strings.productUpdated,
+          result.imageUploadError == null
+              ? (product == null
+                    ? strings.productAdded
+                    : strings.productUpdated)
+              : '${strings.productSavedWithoutImage}\n'
+                    '${result.imageUploadError}',
         ),
       ),
     );

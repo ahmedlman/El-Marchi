@@ -8,6 +8,31 @@ import '../l10n/app_localizations.dart';
 import '../models/product.dart';
 import '../services/api_service.dart';
 
+class ProductSaveResult {
+  final String? imageUploadError;
+
+  const ProductSaveResult({this.imageUploadError});
+}
+
+Future<ProductSaveResult> saveProductWithOptionalImage({
+  required File? image,
+  required Future<String> Function(File) uploadImage,
+  required Future<void> Function(String? imageUrl) saveProduct,
+}) async {
+  String? imageUrl;
+  String? imageUploadError;
+  if (image != null) {
+    try {
+      imageUrl = await uploadImage(image);
+    } catch (error) {
+      imageUploadError = error.toString().replaceFirst('Exception: ', '');
+    }
+  }
+
+  await saveProduct(imageUrl);
+  return ProductSaveResult(imageUploadError: imageUploadError);
+}
+
 class CreateProductPage extends StatefulWidget {
   final Product? product;
 
@@ -105,10 +130,6 @@ class _CreateProductPageState extends State<CreateProductPage> {
     });
 
     try {
-      final imageUrl = _image == null
-          ? null
-          : await ApiService.uploadProductImage(_image!);
-
       final product = widget.product;
       final name = _nameController.text.trim();
       final pricePerUnit = double.parse(
@@ -122,33 +143,39 @@ class _CreateProductPageState extends State<CreateProductPage> {
           ? null
           : _descriptionController.text.trim();
 
-      if (product == null) {
-        await ApiService.createProduct(
-          name: name,
-          category: _category,
-          unit: _unit,
-          pricePerUnit: pricePerUnit,
-          availableQuantity: availableQuantity,
-          city: city,
-          description: description,
-          imageUrl: imageUrl,
-        );
-      } else {
-        await ApiService.updateProduct(
-          productId: product.id,
-          name: name,
-          category: _category,
-          unit: _unit,
-          pricePerUnit: pricePerUnit,
-          availableQuantity: availableQuantity,
-          city: city,
-          description: description,
-          imageUrl: imageUrl,
-        );
-      }
+      final result = await saveProductWithOptionalImage(
+        image: _image,
+        uploadImage: ApiService.uploadProductImage,
+        saveProduct: (imageUrl) async {
+          if (product == null) {
+            await ApiService.createProduct(
+              name: name,
+              category: _category,
+              unit: _unit,
+              pricePerUnit: pricePerUnit,
+              availableQuantity: availableQuantity,
+              city: city,
+              description: description,
+              imageUrl: imageUrl,
+            );
+          } else {
+            await ApiService.updateProduct(
+              productId: product.id,
+              name: name,
+              category: _category,
+              unit: _unit,
+              pricePerUnit: pricePerUnit,
+              availableQuantity: availableQuantity,
+              city: city,
+              description: description,
+              imageUrl: imageUrl,
+            );
+          }
+        },
+      );
 
       if (!mounted) return;
-      Navigator.pop(context, true);
+      Navigator.pop(context, result);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -231,10 +258,7 @@ class _CreateProductPageState extends State<CreateProductPage> {
               items: [
                 if (!{'kg', 'g', 'pièce', 'L', 'paquet'}.contains(_unit))
                   DropdownMenuItem(value: _unit, child: Text(_unit)),
-                DropdownMenuItem(
-                  value: 'kg',
-                  child: Text(strings.kilogram),
-                ),
+                DropdownMenuItem(value: 'kg', child: Text(strings.kilogram)),
                 DropdownMenuItem(value: 'g', child: Text(strings.gram)),
                 DropdownMenuItem(value: 'pièce', child: Text(strings.piece)),
                 DropdownMenuItem(value: 'L', child: Text(strings.liter)),
@@ -283,8 +307,7 @@ class _CreateProductPageState extends State<CreateProductPage> {
                 labelText: strings.city,
                 border: OutlineInputBorder(),
               ),
-              validator: (value) =>
-                  _validateRequiredText(value, strings.city),
+              validator: (value) => _validateRequiredText(value, strings.city),
             ),
             if (_errorMessage != null) ...[
               const SizedBox(height: 14),

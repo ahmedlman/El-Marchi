@@ -32,6 +32,7 @@
   "refresh": "Actualiser",
   "editProduct": "Modifier le produit",
   "productAdded": "Produit ajouté avec succès",
+  "productSavedWithoutImage": "Produit enregistré, mais sa photo n’a pas pu être téléversée. Configurez le stockage persistant Render pour ajouter des photos.",
   "productUpdated": "Produit modifié avec succès",
   "noWholesalerProducts": "Vous n’avez aucun produit pour le moment",
   "stockLabel": "Stock",

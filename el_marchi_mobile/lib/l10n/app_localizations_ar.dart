@@ -105,6 +105,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get productAdded => 'تمت إضافة المنتج بنجاح';
 
   @override
+  String get productSavedWithoutImage => 'تم حفظ المنتج، لكن تعذّر رفع صورته. أعد إعداد التخزين الدائم في Render لإضافة الصور.';
+
+  @override
   String get productUpdated => 'تم تعديل المنتج بنجاح';
 
   @override
@@ -769,6 +772,9 @@ class AppLocalizationsArTn extends AppLocalizationsAr {
 
   @override
   String get productAdded => 'زدنا السلعة بنجاح';
+
+  @override
+  String get productSavedWithoutImage => 'تسجّلت السلعة، أما ما نجموش نرفعو التصويرة. يلزم إعداد التخزين الدائم في Render باش تزيد الصور.';
 
   @override
   String get productUpdated => 'بدّلنا السلعة بنجاح';
