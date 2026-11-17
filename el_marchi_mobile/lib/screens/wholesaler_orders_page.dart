@@ -14,24 +14,87 @@ class WholesalerOrdersPage extends StatefulWidget {
 }
 
 class _WholesalerOrdersPageState extends State<WholesalerOrdersPage> {
-  late Future<List<Order>> _ordersFuture;
+  static const _pageSize = 25;
+
+  final List<Order> _orders = [];
+  final ScrollController _scrollController = ScrollController();
   final Set<int> _updatingOrderIds = {};
+  int? _cursor;
+  int _requestGeneration = 0;
+  bool _isLoading = true;
+  bool _isLoadingMore = false;
+  bool _hasMore = true;
+  String? _errorMessage;
+  String? _loadMoreError;
 
   AppLocalizations get l10n => AppLocalizations.of(context)!;
 
   @override
   void initState() {
     super.initState();
-    _ordersFuture = OrdersService.getWholesalerOrders();
+    _scrollController.addListener(_onScroll);
+    _loadOrders(reset: true);
   }
 
-  Future<void> _reload() async {
-    final future = OrdersService.getWholesalerOrders();
-    setState(() => _ordersFuture = future);
+  @override
+  void dispose() {
+    _scrollController
+      ..removeListener(_onScroll)
+      ..dispose();
+    super.dispose();
+  }
+
+  Future<void> _reload() => _loadOrders(reset: true);
+
+  Future<void> _loadOrders({required bool reset}) async {
+    if (!reset && (_isLoading || _isLoadingMore || !_hasMore)) return;
+    final generation = reset ? ++_requestGeneration : _requestGeneration;
+    final beforeId = reset ? null : _cursor;
+    setState(() {
+      if (reset) {
+        _orders.clear();
+        _cursor = null;
+        _isLoading = true;
+        _hasMore = true;
+        _errorMessage = null;
+        _loadMoreError = null;
+      } else {
+        _isLoadingMore = true;
+        _loadMoreError = null;
+      }
+    });
+
     try {
-      await future;
-    } catch (_) {
-      // FutureBuilder displays the request error.
+      final page = await OrdersService.getWholesalerOrders(
+        beforeId: beforeId,
+        limit: _pageSize,
+      );
+      if (!mounted || generation != _requestGeneration) return;
+      setState(() {
+        _orders.addAll(page);
+        if (page.isNotEmpty) _cursor = page.last.id;
+        _hasMore = page.length == _pageSize;
+        _isLoading = false;
+        _isLoadingMore = false;
+      });
+    } catch (error) {
+      if (!mounted || generation != _requestGeneration) return;
+      setState(() {
+        if (reset) {
+          _errorMessage = error.toString();
+        } else {
+          _loadMoreError = error.toString();
+        }
+        _isLoading = false;
+        _isLoadingMore = false;
+      });
+    }
+  }
+
+  void _onScroll() {
+    if (_scrollController.hasClients &&
+        _scrollController.position.extentAfter < 400) {
+      _loadOrders(reset: false);
     }
   }
 
@@ -45,8 +108,9 @@ class _WholesalerOrdersPageState extends State<WholesalerOrdersPage> {
 
       setState(() {
         _updatingOrderIds.remove(order.id);
-        _ordersFuture = OrdersService.getWholesalerOrders();
       });
+      await _reload();
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.statusUpdated(_statusLabel(status.name)))),
       );
@@ -127,62 +191,73 @@ class _WholesalerOrdersPageState extends State<WholesalerOrdersPage> {
           ),
         ],
       ),
-      body: FutureBuilder<List<Order>>(
-        future: _ordersFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      snapshot.error?.toString().replaceFirst(
-                            'Exception: ',
-                            '',
-                          ) ??
-                          l10n.loadingOrdersFailed,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 12),
-                    FilledButton.icon(
-                      onPressed: _reload,
-                      icon: const Icon(Icons.refresh),
-                      label: Text(l10n.retry),
-                    ),
-                  ],
-                ),
+      body: _buildOrdersBody(),
+    );
+  }
+
+  Widget _buildOrdersBody() {
+    if (_isLoading && _orders.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_errorMessage != null && _orders.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _errorMessage!.replaceFirst('Exception: ', ''),
+                textAlign: TextAlign.center,
               ),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: _reload,
+                icon: const Icon(Icons.refresh),
+                label: Text(l10n.retry),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_orders.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: _reload,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            const SizedBox(height: 150),
+            const Icon(Icons.receipt_long_outlined, size: 56),
+            const SizedBox(height: 12),
+            Center(child: Text(l10n.noOrders)),
+          ],
+        ),
+      );
+    }
+
+    final showFooter = _hasMore || _loadMoreError != null;
+    return RefreshIndicator(
+      onRefresh: _reload,
+      child: ListView.builder(
+        controller: _scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(12),
+        itemCount: _orders.length + (showFooter ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index < _orders.length) return _orderCard(_orders[index]);
+          if (_isLoadingMore) {
+            return const Padding(
+              padding: EdgeInsets.all(16),
+              child: Center(child: CircularProgressIndicator()),
             );
           }
-
-          final orders = snapshot.data ?? const <Order>[];
-          if (orders.isEmpty) {
-            return RefreshIndicator(
-              onRefresh: _reload,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: [
-                  const SizedBox(height: 150),
-                  const Icon(Icons.receipt_long_outlined, size: 56),
-                  const SizedBox(height: 12),
-                  Center(child: Text(l10n.noOrders)),
-                ],
-              ),
-            );
-          }
-
-          return RefreshIndicator(
-            onRefresh: _reload,
-            child: ListView.builder(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(12),
-              itemCount: orders.length,
-              itemBuilder: (context, index) => _orderCard(orders[index]),
+          return Center(
+            child: TextButton(
+              onPressed: () => _loadOrders(reset: false),
+              child: Text(_loadMoreError == null ? l10n.loadMore : l10n.retry),
             ),
           );
         },

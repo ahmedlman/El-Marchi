@@ -13,6 +13,7 @@ import 'auth_service.dart';
 
 class ApiService {
   static const String baseUrl = ApiConfig.baseUrl;
+  static const int productPageSize = 20;
 
   static Future<http.Response> _get(String endpoint) async {
     final uri = Uri.parse('$baseUrl$endpoint');
@@ -36,8 +37,19 @@ class ApiService {
     }
   }
 
-  static Future<List<Product>> getProducts() async {
-    final response = await _get('/products');
+  static Future<List<Product>> getProducts({
+    int? beforeId,
+    String? category,
+    String? query,
+  }) async {
+    final parameters = <String, String>{'limit': '$productPageSize'};
+    if (beforeId != null) parameters['before_id'] = '$beforeId';
+    if (category != null) parameters['category'] = category;
+    if (query != null && query.trim().isNotEmpty) {
+      parameters['q'] = query.trim();
+    }
+    final endpoint = Uri(path: '/products', queryParameters: parameters);
+    final response = await _get(endpoint.toString());
 
     if (response.statusCode != 200) {
       throw Exception(
@@ -57,14 +69,19 @@ class ApiService {
         .toList();
   }
 
-  static Future<List<Product>> getMyProducts() async {
+  static Future<List<Product>> getMyProducts({int? beforeId}) async {
     final token = await AuthService.getToken();
 
     if (token == null || token.isEmpty) {
       throw Exception('Authentication required');
     }
 
-    final uri = Uri.parse('$baseUrl/products/my');
+    final uri = Uri.parse('$baseUrl/products/my').replace(
+      queryParameters: {
+        'limit': '50',
+        if (beforeId != null) 'before_id': '$beforeId',
+      },
+    );
 
     try {
       final response = await http
@@ -107,13 +124,20 @@ class ApiService {
     }
   }
 
-  static Future<List<Map<String, dynamic>>> getPendingWholesalers() async {
+  static Future<List<Map<String, dynamic>>> getPendingWholesalers({
+    int? beforeId,
+  }) async {
     final token = await AuthService.getToken();
     if (token == null || token.isEmpty) {
       throw Exception('Authentication required');
     }
 
-    final uri = Uri.parse('$baseUrl/auth/admin/wholesalers/pending');
+    final uri = Uri.parse('$baseUrl/auth/admin/wholesalers/pending').replace(
+      queryParameters: {
+        'limit': '50',
+        if (beforeId != null) 'before_id': '$beforeId',
+      },
+    );
     final response = await http
         .get(
           uri,

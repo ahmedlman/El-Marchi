@@ -59,6 +59,18 @@ void main() {
     expect(stats.ordersByStatus, {'COMPLETED': 2, 'PENDING': 1});
   });
 
+  test('statistics parse the server aggregate response', () {
+    final stats = WholesalerStatistics.fromJson({
+      'total_orders': 5,
+      'completed_sales': 47.5,
+      'orders_by_status': {'PENDING': 3, 'COMPLETED': 2},
+    });
+
+    expect(stats.totalOrders, 5);
+    expect(stats.completedSales, 47.5);
+    expect(stats.ordersByStatus, {'PENDING': 3, 'COMPLETED': 2});
+  });
+
   test('order status actions match backend transitions', () {
     expect(availableOrderStatusChanges('pending'), [
       WholesalerOrderStatus.accepted,

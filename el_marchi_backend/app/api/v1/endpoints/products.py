@@ -9,6 +9,7 @@ from fastapi import (
     Query,
     UploadFile,
 )
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -48,6 +49,7 @@ def list_products(
     category: str | None = Query(None, max_length=80),
     q: str | None = Query(None, max_length=160),
     skip: int = Query(0, ge=0),
+    before_id: int | None = Query(None, gt=0),
     limit: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
@@ -55,16 +57,47 @@ def list_products(
 
     # autoescape=True makes % and _ in user input match literally.
     if city:
-        query = query.filter(Product.city.icontains(city, autoescape=True))
+        city_filter = city.strip().lower()
+        if city_filter:
+            if len(city_filter) < 3:
+                query = query.filter(
+                    func.lower(Product.city).startswith(city_filter, autoescape=True)
+                )
+            else:
+                query = query.filter(
+                    Product.city.icontains(city_filter, autoescape=True)
+                )
     if category:
-        query = query.filter(Product.category.icontains(category, autoescape=True))
+        category_values = {
+            "vegetables": ("vegetables", "legumes"),
+            "fruits": ("fruits",),
+            "food": ("food", "epicerie"),
+            "other": ("other",),
+        }.get(category.lower(), (category.lower(),))
+        query = query.filter(func.lower(Product.category).in_(category_values))
     if q:
-        query = query.filter(Product.name.icontains(q, autoescape=True))
+        search_term = q.strip().lower()
+        if search_term:
+            if len(search_term) < 3:
+                query = query.filter(
+                    func.lower(Product.name).startswith(
+                        search_term, autoescape=True
+                    )
+                )
+            else:
+                query = query.filter(
+                    Product.name.icontains(search_term, autoescape=True)
+                )
+    if before_id is not None:
+        query = query.filter(Product.id < before_id)
 
     return query.order_by(Product.id.desc()).offset(skip).limit(limit).all()
 
 @router.get("/my", response_model=list[ProductOut])
 def list_my_products(
+    skip: int = Query(0, ge=0),
+    before_id: int | None = Query(None, gt=0),
+    limit: int = Query(50, ge=1, le=100),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
@@ -74,12 +107,10 @@ def list_my_products(
             detail="Only wholesalers can view their own products",
         )
 
-    return (
-        db.query(Product)
-        .filter(Product.wholesaler_id == user.id)
-        .order_by(Product.id.desc())
-        .all()
-    )
+    query = db.query(Product).filter(Product.wholesaler_id == user.id)
+    if before_id is not None:
+        query = query.filter(Product.id < before_id)
+    return query.order_by(Product.id.desc()).offset(skip).limit(limit).all()
 
 @router.post("", response_model=ProductOut, status_code=201)
 def create_product(

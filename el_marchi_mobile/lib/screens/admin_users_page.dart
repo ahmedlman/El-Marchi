@@ -12,40 +12,86 @@ class AdminUsersPage extends StatefulWidget {
 }
 
 class _AdminUsersPageState extends State<AdminUsersPage> {
+  static const _pageSize = 50;
+
   List<Map<String, dynamic>> _pendingWholesalers = [];
+  final ScrollController _scrollController = ScrollController();
   final Set<int> _approvingUserIds = {};
+  int? _cursor;
+  int _requestGeneration = 0;
   bool _isLoading = true;
+  bool _isLoadingMore = false;
+  bool _hasMore = true;
   String? _errorMessage;
+  String? _loadMoreError;
 
   AppLocalizations get _strings => AppLocalizations.of(context)!;
 
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     _loadPendingWholesalers();
   }
 
-  Future<void> _loadPendingWholesalers() async {
+  @override
+  void dispose() {
+    _scrollController
+      ..removeListener(_onScroll)
+      ..dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadPendingWholesalers({bool reset = true}) async {
+    if (!reset && (_isLoading || _isLoadingMore || !_hasMore)) return;
+    final generation = reset ? ++_requestGeneration : _requestGeneration;
+    final beforeId = reset ? null : _cursor;
     setState(() {
-      _isLoading = true;
-      _errorMessage = null;
+      if (reset) {
+        _pendingWholesalers = [];
+        _cursor = null;
+        _isLoading = true;
+        _errorMessage = null;
+        _loadMoreError = null;
+        _hasMore = true;
+      } else {
+        _isLoadingMore = true;
+        _loadMoreError = null;
+      }
     });
 
     try {
-      final users = await ApiService.getPendingWholesalers();
-      if (!mounted) return;
+      final users = await ApiService.getPendingWholesalers(beforeId: beforeId);
+      if (!mounted || generation != _requestGeneration) return;
       setState(() {
-        _pendingWholesalers = users;
+        _pendingWholesalers.addAll(users);
+        if (users.isNotEmpty) {
+          _cursor = int.tryParse(users.last['id'].toString());
+        }
+        _hasMore = users.length == _pageSize;
         _isLoading = false;
+        _isLoadingMore = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || generation != _requestGeneration) return;
       setState(() {
-        _errorMessage =
-            '${_strings.loadingPendingWholesalersFailed}\n'
-            '${error.toString().replaceFirst('Exception: ', '')}';
+        final message = error.toString().replaceFirst('Exception: ', '');
+        if (reset) {
+          _errorMessage =
+              '${_strings.loadingPendingWholesalersFailed}\n$message';
+        } else {
+          _loadMoreError = message;
+        }
         _isLoading = false;
+        _isLoadingMore = false;
       });
+    }
+  }
+
+  void _onScroll() {
+    if (_scrollController.hasClients &&
+        _scrollController.position.extentAfter < 400) {
+      _loadPendingWholesalers(reset: false);
     }
   }
 
@@ -80,7 +126,7 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
         actions: [
           IconButton(
             tooltip: strings.retry,
-            onPressed: _isLoading ? null : _loadPendingWholesalers,
+            onPressed: _isLoading ? null : () => _loadPendingWholesalers(),
             icon: const Icon(Icons.refresh),
           ),
         ],
@@ -137,10 +183,29 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
     return RefreshIndicator(
       onRefresh: _loadPendingWholesalers,
       child: ListView.separated(
+        controller: _scrollController,
         padding: const EdgeInsets.all(16),
-        itemCount: _pendingWholesalers.length,
+        itemCount:
+            _pendingWholesalers.length +
+            (_hasMore || _loadMoreError != null ? 1 : 0),
         separatorBuilder: (_, _) => const SizedBox(height: 8),
         itemBuilder: (context, index) {
+          if (index == _pendingWholesalers.length) {
+            if (_isLoadingMore) {
+              return const Padding(
+                padding: EdgeInsets.all(16),
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+            return Center(
+              child: TextButton(
+                onPressed: () => _loadPendingWholesalers(reset: false),
+                child: Text(
+                  _loadMoreError == null ? strings.loadMore : strings.retry,
+                ),
+              ),
+            );
+          }
           final user = _pendingWholesalers[index];
           final userId = int.tryParse(user['id'].toString());
           final name = user['full_name']?.toString() ?? strings.notProvided;

@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../api_config.dart';
 import '../models/order.dart';
+import '../models/wholesaler_statistics.dart';
 import 'auth_service.dart';
 
 enum WholesalerOrderStatus {
@@ -56,9 +57,21 @@ class OrdersService {
     return 'Erreur ${r.statusCode}';
   }
 
-  static Future<List<Order>> getMyOrders() async {
+  static Future<List<Order>> getMyOrders({
+    int? beforeId,
+    int limit = 50,
+  }) async {
+    if (limit < 1 || limit > 200) {
+      throw ArgumentError('Invalid order pagination');
+    }
+
     final r = await http.get(
-      Uri.parse('${ApiConfig.baseUrl}/orders/mine'),
+      Uri.parse('${ApiConfig.baseUrl}/orders/mine').replace(
+        queryParameters: {
+          'limit': '$limit',
+          if (beforeId != null) 'before_id': '$beforeId',
+        },
+      ),
       headers: await _headers(),
     );
     if (r.statusCode != 200) throw Exception(_error(r));
@@ -78,17 +91,21 @@ class OrdersService {
   }
 
   static Future<List<Order>> getWholesalerOrders({
-    int skip = 0,
+    int? beforeId,
     int limit = 50,
   }) async {
-    if (skip < 0 || limit < 1 || limit > 200) {
+    if (limit < 1 || limit > 200) {
       throw ArgumentError('Invalid order pagination');
     }
 
     final r = await http
         .get(
-          Uri.parse('${ApiConfig.baseUrl}/orders/wholesaler')
-              .replace(queryParameters: {'skip': '$skip', 'limit': '$limit'}),
+          Uri.parse('${ApiConfig.baseUrl}/orders/wholesaler').replace(
+            queryParameters: {
+              'limit': '$limit',
+              if (beforeId != null) 'before_id': '$beforeId',
+            },
+          ),
           headers: await _headers(),
         )
         .timeout(const Duration(seconds: 20));
@@ -104,17 +121,16 @@ class OrdersService {
         .toList();
   }
 
-  static Future<List<Order>> getAllWholesalerOrders() async {
-    const pageSize = 200;
-    final orders = <Order>[];
-    var skip = 0;
+  static Future<WholesalerStatistics> getWholesalerStatistics() async {
+    final r = await http.get(
+      Uri.parse('${ApiConfig.baseUrl}/orders/wholesaler/statistics'),
+      headers: await _headers(),
+    );
+    if (r.statusCode != 200) throw Exception(_error(r));
 
-    while (true) {
-      final page = await getWholesalerOrders(skip: skip, limit: pageSize);
-      orders.addAll(page);
-      if (page.length < pageSize) return orders;
-      skip += page.length;
-    }
+    return WholesalerStatistics.fromJson(
+      Map<String, dynamic>.from(jsonDecode(r.body)),
+    );
   }
 
   static Future<Order> updateWholesalerOrderStatus(

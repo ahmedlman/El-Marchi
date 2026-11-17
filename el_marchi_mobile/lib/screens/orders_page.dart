@@ -23,26 +23,87 @@ class OrdersPage extends StatefulWidget {
 }
 
 class _OrdersPageState extends State<OrdersPage> {
-  late Future<List<Order>> future;
+  static const _pageSize = 25;
+
+  final List<Order> _orders = [];
+  final ScrollController _scrollController = ScrollController();
+  int? _cursor;
+  int _requestGeneration = 0;
+  bool _isLoading = true;
+  bool _isLoadingMore = false;
+  bool _hasMore = true;
+  Object? _error;
+  String? _loadMoreError;
 
   AppLocalizations get l10n => AppLocalizations.of(context)!;
 
   @override
   void initState() {
     super.initState();
-    future = _fetch();
+    _scrollController.addListener(_onScroll);
+    _loadOrders(reset: true);
   }
 
-  Future<List<Order>> _fetch() async {
-    if (!await AuthService.isLoggedIn()) throw _NotLoggedIn();
-    return OrdersService.getMyOrders();
+  @override
+  void dispose() {
+    _scrollController
+      ..removeListener(_onScroll)
+      ..dispose();
+    super.dispose();
   }
 
-  Future<void> _reload() async {
-    setState(() => future = _fetch());
+  Future<void> _reload() => _loadOrders(reset: true);
+
+  Future<void> _loadOrders({required bool reset}) async {
+    if (!reset && (_isLoading || _isLoadingMore || !_hasMore)) return;
+    final generation = reset ? ++_requestGeneration : _requestGeneration;
+    final beforeId = reset ? null : _cursor;
+    setState(() {
+      if (reset) {
+        _orders.clear();
+        _cursor = null;
+        _isLoading = true;
+        _error = null;
+        _loadMoreError = null;
+      } else {
+        _isLoadingMore = true;
+        _loadMoreError = null;
+      }
+    });
+
     try {
-      await future;
-    } catch (_) {}
+      if (reset && !await AuthService.isLoggedIn()) throw _NotLoggedIn();
+      final page = await OrdersService.getMyOrders(
+        beforeId: beforeId,
+        limit: _pageSize,
+      );
+      if (!mounted || generation != _requestGeneration) return;
+      setState(() {
+        _orders.addAll(page);
+        if (page.isNotEmpty) _cursor = page.last.id;
+        _hasMore = page.length == _pageSize;
+        _isLoading = false;
+        _isLoadingMore = false;
+      });
+    } catch (error) {
+      if (!mounted || generation != _requestGeneration) return;
+      setState(() {
+        if (reset) {
+          _error = error;
+        } else {
+          _loadMoreError = error.toString();
+        }
+        _isLoading = false;
+        _isLoadingMore = false;
+      });
+    }
+  }
+
+  void _onScroll() {
+    if (_scrollController.hasClients &&
+        _scrollController.position.extentAfter < 400) {
+      _loadOrders(reset: false);
+    }
   }
 
   String statusLabel(String s) {
@@ -106,63 +167,79 @@ class _OrdersPageState extends State<OrdersPage> {
   @override
   Widget build(BuildContext context) {
     final strings = l10n;
-    return FutureBuilder<List<Order>>(
-      future: future,
-      builder: (context, snap) {
-        if (snap.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (snap.error is _NotLoggedIn) {
-          return message(
-            icon: Icons.lock_outline,
-            title: strings.signInToViewOrders,
-            subtitle: strings.loginRequired,
-            action: strings.signIn,
-            onAction: widget.onGoToAccount,
-          );
-        }
-        if (snap.hasError) {
-          return message(
-            icon: Icons.error_outline,
-            title: strings.loadingOrdersFailed,
-            subtitle: '${snap.error}'.replaceFirst('Exception: ', ''),
-            action: strings.retry,
-            onAction: _reload,
-          );
-        }
-        final orders = snap.data ?? [];
-        if (orders.isEmpty) {
-          return message(
-            icon: Icons.receipt_long_outlined,
-            title: strings.noOrders,
-            subtitle: strings.ordersAppearHere,
-          );
-        }
+    if (_isLoading && _orders.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error is _NotLoggedIn) {
+      return message(
+        icon: Icons.lock_outline,
+        title: strings.signInToViewOrders,
+        subtitle: strings.loginRequired,
+        action: strings.signIn,
+        onAction: widget.onGoToAccount,
+      );
+    }
+    if (_error != null && _orders.isEmpty) {
+      return message(
+        icon: Icons.error_outline,
+        title: strings.loadingOrdersFailed,
+        subtitle: '$_error'.replaceFirst('Exception: ', ''),
+        action: strings.retry,
+        onAction: _reload,
+      );
+    }
+    if (_orders.isEmpty) {
+      return message(
+        icon: Icons.receipt_long_outlined,
+        title: strings.noOrders,
+        subtitle: strings.ordersAppearHere,
+      );
+    }
 
-        return RefreshIndicator(
-          color: AppColors.amber,
-          onRefresh: _reload,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
-            children: [
-              Text(
-                strings.orders,
-                style: const TextStyle(
-                  fontSize: 32,
-                  fontWeight: FontWeight.w800,
-                ),
+    final showFooter = _hasMore || _loadMoreError != null;
+    return RefreshIndicator(
+      color: AppColors.amber,
+      onRefresh: _reload,
+      child: ListView.builder(
+        controller: _scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+        itemCount: 4 + _orders.length + (showFooter ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return Text(
+              strings.orders,
+              style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800),
+            );
+          }
+          if (index == 1) return const SizedBox(height: 4);
+          if (index == 2) {
+            return Text(
+              strings.trackOrders,
+              style: const TextStyle(color: AppColors.gold, fontSize: 15),
+            );
+          }
+          if (index == 3) return const SizedBox(height: 16);
+          final orderIndex = index - 4;
+          if (orderIndex < _orders.length) {
+            return orderCard(_orders[orderIndex]);
+          }
+          if (_isLoadingMore) {
+            return const Padding(
+              padding: EdgeInsets.all(16),
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+          return Center(
+            child: TextButton(
+              onPressed: () => _loadOrders(reset: false),
+              child: Text(
+                _loadMoreError == null ? strings.loadMore : strings.retry,
               ),
-              const SizedBox(height: 4),
-              Text(
-                strings.trackOrders,
-                style: const TextStyle(color: AppColors.gold, fontSize: 15),
-              ),
-              const SizedBox(height: 16),
-              for (final o in orders) orderCard(o),
-            ],
-          ),
-        );
-      },
+            ),
+          );
+        },
+      ),
     );
   }
 

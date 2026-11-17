@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
-import '../models/order.dart';
 import '../models/wholesaler_statistics.dart';
 import '../services/orders_service.dart';
 import '../theme/app_theme.dart';
@@ -14,19 +13,19 @@ class WholesalerStatsPage extends StatefulWidget {
 }
 
 class _WholesalerStatsPageState extends State<WholesalerStatsPage> {
-  late Future<List<Order>> _ordersFuture;
+  late Future<WholesalerStatistics> _statsFuture;
 
   AppLocalizations get l10n => AppLocalizations.of(context)!;
 
   @override
   void initState() {
     super.initState();
-    _ordersFuture = OrdersService.getAllWholesalerOrders();
+    _statsFuture = OrdersService.getWholesalerStatistics();
   }
 
   Future<void> _reload() async {
-    final future = OrdersService.getAllWholesalerOrders();
-    setState(() => _ordersFuture = future);
+    final future = OrdersService.getWholesalerStatistics();
+    setState(() => _statsFuture = future);
     try {
       await future;
     } catch (_) {
@@ -48,8 +47,8 @@ class _WholesalerStatsPageState extends State<WholesalerStatsPage> {
           ),
         ],
       ),
-      body: FutureBuilder<List<Order>>(
-        future: _ordersFuture,
+      body: FutureBuilder<WholesalerStatistics>(
+        future: _statsFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -77,8 +76,8 @@ class _WholesalerStatsPageState extends State<WholesalerStatsPage> {
             );
           }
 
-          final orders = snapshot.data ?? const <Order>[];
-          if (orders.isEmpty) {
+          final stats = snapshot.data!;
+          if (stats.totalOrders == 0) {
             return RefreshIndicator(
               onRefresh: _reload,
               child: ListView(
@@ -99,7 +98,6 @@ class _WholesalerStatsPageState extends State<WholesalerStatsPage> {
             );
           }
 
-          final stats = WholesalerStatistics.fromOrders(orders);
           final statusRows = [
             (strings.statusPending, stats.ordersByStatus['PENDING'] ?? 0),
             (strings.statusAccepted, stats.ordersByStatus['ACCEPTED'] ?? 0),

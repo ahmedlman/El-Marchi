@@ -5,8 +5,9 @@ from unittest.mock import Mock, patch
 from fastapi import HTTPException
 from pydantic import ValidationError
 
-from app.api.v1.endpoints import auth
+from app.api.v1.endpoints import auth, orders, products
 from app.core.security import DUMMY_HASH
+from app.models.order import OrderStatus
 from app.models.user import UserRole
 from app.schemas.user import RegisterIn
 
@@ -139,6 +140,49 @@ class PhoneAuthTests(unittest.TestCase):
         self.assertEqual(error.exception.status_code, 401)
         verify.assert_called_once_with("secret", DUMMY_HASH)
         db.query.assert_not_called()
+
+    def test_product_list_uses_keyset_cursor(self):
+        query = Mock()
+        query.filter.return_value = query
+        query.order_by.return_value.offset.return_value.limit.return_value.all.return_value = (
+            []
+        )
+        db = Mock()
+        db.query.return_value = query
+
+        products.list_products(
+            city=None,
+            category=None,
+            q=None,
+            skip=0,
+            before_id=42,
+            limit=20,
+            db=db,
+        )
+
+        cursor_filter = query.filter.call_args_list[-1].args[0]
+        self.assertIn("products.id <", str(cursor_filter))
+
+    def test_wholesaler_statistics_aggregate_without_loading_orders(self):
+        counts_query = Mock()
+        counts_query.filter.return_value.group_by.return_value.all.return_value = [
+            (OrderStatus.PENDING, 3),
+            (OrderStatus.COMPLETED, 2),
+        ]
+        sales_query = Mock()
+        sales_query.filter.return_value.scalar.return_value = 47.5
+        db = Mock()
+        db.query.side_effect = [counts_query, sales_query]
+
+        result = orders.wholesaler_statistics(
+            db=db,
+            user=SimpleNamespace(id=9, role=UserRole.WHOLESALER),
+        )
+
+        self.assertEqual(result["total_orders"], 5)
+        self.assertEqual(result["completed_sales"], 47.5)
+        self.assertEqual(result["orders_by_status"]["PENDING"], 3)
+        self.assertEqual(result["orders_by_status"]["COMPLETED"], 2)
 
 
 if __name__ == "__main__":

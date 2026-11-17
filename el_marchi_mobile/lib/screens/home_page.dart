@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
@@ -26,37 +28,127 @@ class _HomePageState extends State<HomePage> {
   // ---- data / backend (unchanged logic) ----
   List<Product> allProducts = [];
   bool isLoadingProducts = true;
+  bool _isLoadingMoreProducts = false;
+  bool _hasMoreProducts = true;
   String? productsError;
+  String? _loadMoreError;
+  int? _productsCursor;
+  int _productRequestGeneration = 0;
+  final ScrollController _productsScrollController = ScrollController();
+  Timer? _searchDebounce;
 
   @override
   void initState() {
     super.initState();
+    _productsScrollController.addListener(_onProductsScroll);
     fetchProducts();
   }
 
-  Future<void> fetchProducts() async {
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    _productsScrollController
+      ..removeListener(_onProductsScroll)
+      ..dispose();
+    super.dispose();
+  }
+
+  Future<void> fetchProducts() {
+    _searchDebounce?.cancel();
+    final generation = ++_productRequestGeneration;
+    return _fetchProductsPage(reset: true, generation: generation);
+  }
+
+  Future<void> _fetchProductsPage({
+    required bool reset,
+    required int generation,
+  }) async {
+    if (!reset &&
+        (isLoadingProducts || _isLoadingMoreProducts || !_hasMoreProducts)) {
+      return;
+    }
+    final beforeId = reset ? null : _productsCursor;
     setState(() {
-      isLoadingProducts = true;
+      if (reset) {
+        isLoadingProducts = true;
+        allProducts = [];
+        _productsCursor = null;
+        _hasMoreProducts = true;
+        _loadMoreError = null;
+      } else {
+        _isLoadingMoreProducts = true;
+        _loadMoreError = null;
+      }
       productsError = null;
     });
-
     try {
-      final result = await ApiService.getProducts();
-      if (!mounted) return;
+      final result = await ApiService.getProducts(
+        beforeId: beforeId,
+        category: selectedCategory == 'all' ? null : selectedCategory,
+        query: searchQuery,
+      );
+      if (!mounted || generation != _productRequestGeneration) return;
       setState(() {
-        allProducts = result;
+        if (reset) {
+          allProducts = result;
+        } else {
+          allProducts.addAll(result);
+        }
+        if (result.isNotEmpty) _productsCursor = result.last.id;
+        _hasMoreProducts = result.length == ApiService.productPageSize;
         isLoadingProducts = false;
+        _isLoadingMoreProducts = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _productRequestGeneration) return;
       setState(() {
-        productsError = e.toString();
+        if (reset) {
+          productsError = e.toString();
+        } else {
+          _loadMoreError = e.toString();
+        }
         isLoadingProducts = false;
+        _isLoadingMoreProducts = false;
       });
     }
   }
 
   Future<void> refreshProducts() async => fetchProducts();
+
+  void _onProductsScroll() {
+    if (!_productsScrollController.hasClients ||
+        _productsScrollController.position.extentAfter > 500) {
+      return;
+    }
+    _fetchProductsPage(reset: false, generation: _productRequestGeneration);
+  }
+
+  void _onSearchChanged(String value) {
+    setState(() => searchQuery = value);
+    _searchDebounce?.cancel();
+    final generation = ++_productRequestGeneration;
+    setState(() {
+      allProducts = [];
+      isLoadingProducts = true;
+      _isLoadingMoreProducts = false;
+      _productsCursor = null;
+      _hasMoreProducts = true;
+      productsError = null;
+      _loadMoreError = null;
+    });
+    _searchDebounce = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) {
+        _fetchProductsPage(reset: true, generation: generation);
+      }
+    });
+  }
+
+  void _selectCategory(String category) {
+    if (selectedCategory == category) return;
+    setState(() => selectedCategory = category);
+    _searchDebounce?.cancel();
+    fetchProducts();
+  }
 
   // ---- state ----
   bool get isArabic => LanguageService.instance.isArabic;
@@ -91,18 +183,6 @@ class _HomePageState extends State<HomePage> {
       default:
         return lang.all;
     }
-  }
-
-  List<Product> get filteredProducts {
-    return allProducts.where((product) {
-      final matchesCategory =
-          selectedCategory == 'all' || product.category == selectedCategory;
-      final name = isArabic ? product.nameAr : product.nameFr;
-      final matchesSearch = name.toLowerCase().contains(
-        searchQuery.toLowerCase(),
-      );
-      return matchesCategory && matchesSearch;
-    }).toList();
   }
 
   Future<void> changeAppLanguage(String languageCode) async {
@@ -200,10 +280,12 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget buildHome() {
+    final products = allProducts;
     return RefreshIndicator(
       color: AppColors.amber,
       onRefresh: refreshProducts,
       child: CustomScrollView(
+        controller: _productsScrollController,
         slivers: [
           SliverToBoxAdapter(child: buildHeader()),
           SliverToBoxAdapter(
@@ -246,7 +328,7 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
             )
-          else if (filteredProducts.isEmpty)
+          else if (products.isEmpty)
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.all(30),
@@ -263,13 +345,13 @@ class _HomePageState extends State<HomePage> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               sliver: SliverGrid(
                 delegate: SliverChildBuilderDelegate((context, index) {
-                  final product = filteredProducts[index];
+                  final product = products[index];
                   return ProductCard(
                     product: product,
                     onTap: () => openProduct(product),
                     onAddToCart: () => addToCart(product),
                   );
-                }, childCount: filteredProducts.length),
+                }, childCount: products.length),
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
                   mainAxisSpacing: 12,
@@ -279,6 +361,25 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           const SliverToBoxAdapter(child: SizedBox(height: 24)),
+          if (_isLoadingMoreProducts)
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.all(18),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            )
+          else if (_loadMoreError != null)
+            SliverToBoxAdapter(
+              child: Center(
+                child: TextButton(
+                  onPressed: () => _fetchProductsPage(
+                    reset: false,
+                    generation: _productRequestGeneration,
+                  ),
+                  child: Text(lang.retry),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -347,7 +448,7 @@ class _HomePageState extends State<HomePage> {
         children: [
           Expanded(
             child: TextField(
-              onChanged: (value) => setState(() => searchQuery = value),
+              onChanged: _onSearchChanged,
               decoration: InputDecoration(
                 hintText: lang.searchHint,
                 prefixIcon: const Icon(Icons.search_rounded),
@@ -416,7 +517,7 @@ class _HomePageState extends State<HomePage> {
 
           return InkWell(
             borderRadius: BorderRadius.circular(20),
-            onTap: () => setState(() => selectedCategory = id),
+            onTap: () => _selectCategory(id),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               alignment: Alignment.center,

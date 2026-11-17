@@ -3,7 +3,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import get_current_user
@@ -256,23 +256,23 @@ def guest_checkout(payload: GuestOrderCreate, db: Session = Depends(get_db)):
 @router.get("/mine", response_model=list[OrderOut])
 def my_orders(
     skip: int = Query(0, ge=0),
+    before_id: int | None = Query(None, gt=0),
     limit: int = Query(50, ge=1, le=200),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    return (
-        db.query(Order)
-        .filter((Order.buyer_id == user.id) | (Order.wholesaler_id == user.id))
-        .order_by(Order.id.desc())
-        .offset(skip)
-        .limit(limit)
-        .all()
+    query = db.query(Order).filter(
+        (Order.buyer_id == user.id) | (Order.wholesaler_id == user.id)
     )
+    if before_id is not None:
+        query = query.filter(Order.id < before_id)
+    return query.order_by(Order.id.desc()).offset(skip).limit(limit).all()
 
 
 @router.get("/wholesaler", response_model=list[OrderDetailOut])
 def wholesaler_orders(
     skip: int = Query(0, ge=0),
+    before_id: int | None = Query(None, gt=0),
     limit: int = Query(50, ge=1, le=200),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
@@ -283,19 +283,59 @@ def wholesaler_orders(
             detail="Only wholesalers can access this endpoint",
         )
 
-    return db.scalars(
+    query = (
         select(Order)
         .options(selectinload(Order.items).selectinload(OrderItem.product))
         .where(Order.wholesaler_id == user.id)
-        .order_by(Order.id.desc())
-        .offset(skip)
-        .limit(limit)
+    )
+    if before_id is not None:
+        query = query.where(Order.id < before_id)
+    return db.scalars(
+        query.order_by(Order.id.desc()).offset(skip).limit(limit)
     ).all()
+
+
+@router.get("/wholesaler/statistics")
+def wholesaler_statistics(
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    if user.role != UserRole.WHOLESALER:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only wholesalers can access these statistics",
+        )
+
+    status_counts = (
+        db.query(Order.status, func.count(Order.id))
+        .filter(Order.wholesaler_id == user.id)
+        .group_by(Order.status)
+        .all()
+    )
+    counts = {order_status.name: count for order_status, count in status_counts}
+    completed_sales = (
+        db.query(func.coalesce(func.sum(Order.total_amount), 0))
+        .filter(
+            Order.wholesaler_id == user.id,
+            Order.status == OrderStatus.COMPLETED,
+        )
+        .scalar()
+    )
+
+    return {
+        "total_orders": sum(counts.values()),
+        "completed_sales": float(completed_sales or 0),
+        "orders_by_status": {
+            order_status.name: counts.get(order_status.name, 0)
+            for order_status in OrderStatus
+        },
+    }
 
 
 @router.get("/admin", response_model=list[OrderDetailOut])
 def get_all_orders_admin(
     skip: int = Query(0, ge=0),
+    before_id: int | None = Query(None, gt=0),
     limit: int = Query(50, ge=1, le=200),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -305,12 +345,13 @@ def get_all_orders_admin(
             status_code=status.HTTP_403_FORBIDDEN, detail="Admin access required"
         )
 
+    query = select(Order).options(
+        selectinload(Order.items).selectinload(OrderItem.product)
+    )
+    if before_id is not None:
+        query = query.where(Order.id < before_id)
     return db.scalars(
-        select(Order)
-        .options(selectinload(Order.items).selectinload(OrderItem.product))
-        .order_by(Order.id.desc())
-        .offset(skip)
-        .limit(limit)
+        query.order_by(Order.id.desc()).offset(skip).limit(limit)
     ).all()
 
 

@@ -258,5 +258,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "loadMore": "Load more"
 }

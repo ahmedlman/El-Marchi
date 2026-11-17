@@ -50,8 +50,14 @@ again after the persistent disk is configured.
 - `GET /api/v1/auth/admin/wholesalers/pending`, `PATCH /api/v1/auth/admin/wholesalers/{user_id}/approve`
 - `GET/POST /api/v1/products`
 - `POST /api/v1/orders`, `GET /api/v1/orders/mine`, `PATCH /api/v1/orders/{id}/status`
+- `GET /api/v1/orders/wholesaler/statistics` (server-side aggregate)
 - `POST /api/v1/prices`, `GET /api/v1/prices`, `GET /api/v1/prices/summary`
 - `POST /api/v1/assistant/chat` (placeholder; no external AI provider is connected yet)
+
+Product, order, and pending-wholesaler lists accept `limit` and `before_id` for
+keyset pagination. The mobile app loads later pages as the user scrolls. Product
+name and city search use PostgreSQL trigram indexes; short searches use indexed
+prefix matching.
 
 ## Database tables
 `users`, `products`, `orders`, `order_items`, `price_observations`.
@@ -59,7 +65,7 @@ again after the persistent disk is configured.
 ## Important before production
 This is a development scaffold, not a production-ready deployment. Before real users/data:
 - Replace JWT secret; keep secrets outside source control.
-- Keep schema changes in Alembic migrations; do not rely on `create_all`.
+- Apply schema changes with `alembic upgrade head`; do not rely on `create_all`.
 - Add role/ownership tests, rate limiting, audit logs, phone verification, password reset.
 - Validate stock/order transitions under database transactions and row locks.
 - Add image storage, moderation, notifications, payment/delivery workflows.

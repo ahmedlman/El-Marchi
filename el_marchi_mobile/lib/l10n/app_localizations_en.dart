@@ -665,4 +665,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String addedToCart(String productName) {
     return '$productName added to cart';
   }
+
+  @override
+  String get loadMore => 'Load more';
 }

@@ -665,6 +665,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String addedToCart(String productName) {
     return 'تمت إضافة $productName إلى السلة';
   }
+
+  @override
+  String get loadMore => 'تحميل المزيد';
 }
 
 /// The translations for Arabic, as used in Tunisia (`ar_TN`).
@@ -1328,4 +1331,7 @@ class AppLocalizationsArTn extends AppLocalizationsAr {
   String addedToCart(String productName) {
     return 'زدنا $productName للقفة';
   }
+
+  @override
+  String get loadMore => 'زيد حمّل';
 }

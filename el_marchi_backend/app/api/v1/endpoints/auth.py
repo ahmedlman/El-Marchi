@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
@@ -68,18 +68,21 @@ def register(payload: RegisterIn, db: Session = Depends(get_db)):
     response_model=list[UserOut],
 )
 def pending_wholesalers(
+    before_id: int | None = Query(None, gt=0),
+    limit: int = Query(50, ge=1, le=100),
     db: Session = Depends(get_db),
     _: User = Depends(require_roles(*ADMIN_ROLES)),
 ):
-    return (
+    query = (
         db.query(User)
         .filter(
             User.role == UserRole.WHOLESALER,
             User.is_active.is_(False),
         )
-        .order_by(User.id)
-        .all()
     )
+    if before_id is not None:
+        query = query.filter(User.id < before_id)
+    return query.order_by(User.id.desc()).limit(limit).all()
 
 
 @router.patch(
