@@ -117,9 +117,6 @@ class _AppEntryGateState extends State<AppEntryGate> {
     if (role == 'wholesaler' || role == 'grossiste') {
       return MainShell(role: role!, onSignedOut: _onSignedOut);
     }
-    if (role == 'admin' || role == 'super_admin') {
-      return MainShell(role: 'admin', onSignedOut: _onSignedOut);
-    }
     return HomePage(onSignedOut: _onSignedOut);
   }
 }

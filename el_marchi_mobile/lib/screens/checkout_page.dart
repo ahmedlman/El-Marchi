@@ -274,7 +274,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       return;
     }
 
-    if (isAuthenticated && userRole != 'client' && userRole != 'admin') {
+    if (isAuthenticated && userRole != 'client') {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.wholesalerCannotOrder)));
       return;

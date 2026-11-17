@@ -1,7 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models.order import OrderStatus
-from app.schemas.user import normalize_phone
 
 
 class OrderItemIn(BaseModel):
@@ -30,32 +29,6 @@ class OrderCreate(BaseModel):
     @classmethod
     def strip_text(cls, value: str) -> str:
         return _strip_required(value)
-
-
-# Guest checkout (without login)
-class GuestOrderCreate(BaseModel):
-    full_name: str = Field(min_length=2, max_length=120)
-    phone: str = Field(min_length=8, max_length=30)
-    delivery_city: str = Field(min_length=2, max_length=100)
-    delivery_address: str = Field(min_length=5, max_length=500)
-    delivery_latitude: float = Field(ge=-90, le=90)
-    delivery_longitude: float = Field(ge=-180, le=180)
-    delivery_slot: str = Field(min_length=2, max_length=100)
-    note: str | None = Field(default=None, max_length=1000)
-    items: list[OrderItemIn] = Field(min_length=1, max_length=100)
-
-    @field_validator("full_name", "delivery_city", "delivery_address", "delivery_slot")
-    @classmethod
-    def strip_text(cls, value: str) -> str:
-        return _strip_required(value)
-
-    @field_validator("phone")
-    @classmethod
-    def validate_phone(cls, value: str) -> str:
-        phone = normalize_phone(value)
-        if phone is None:
-            raise ValueError("Phone is required")
-        return phone
 
 
 class OrderStatusUpdate(BaseModel):

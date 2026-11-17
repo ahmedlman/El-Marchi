@@ -12,7 +12,6 @@ from app.models.order import Order, OrderItem, OrderStatus
 from app.models.product import Product
 from app.models.user import User, UserRole
 from app.schemas.order import (
-    GuestOrderCreate,
     OrderCreate,
     OrderDetailOut,
     OrderOut,
@@ -23,10 +22,6 @@ router = APIRouter()
 
 MONEY = Decimal("0.001")
 MINIMUM_TOTAL = Decimal("10.100")
-ADMIN_ROLES = (
-    UserRole.ADMIN,
-    UserRole.SUPER_ADMIN,
-)
 
 # =========================================================
 # YEARLY ORDER NUMBER  (example: 26/00001)
@@ -56,9 +51,9 @@ def generate_order_number(db: Session) -> tuple[str, int]:
 # =========================================================
 
 def create_orders_for_cart(
-    payload,
+    payload: OrderCreate,
     db: Session,
-    buyer_id: int | None,
+    buyer_id: int,
     customer_name: str,
     customer_phone: str | None,
 ):
@@ -219,11 +214,7 @@ def create_order(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    if user.role not in (
-    UserRole.CLIENT,
-    UserRole.ADMIN,
-    UserRole.SUPER_ADMIN,
-):
+    if user.role != UserRole.CLIENT:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You are not allowed to place orders",
@@ -235,17 +226,6 @@ def create_order(
         buyer_id=user.id,
         customer_name=user.full_name,
         customer_phone=user.phone,
-    )
-
-
-@router.post("/guest", response_model=list[OrderOut], status_code=status.HTTP_201_CREATED)
-def guest_checkout(payload: GuestOrderCreate, db: Session = Depends(get_db)):
-    return create_orders_for_cart(
-        payload=payload,
-        db=db,
-        buyer_id=None,
-        customer_name=payload.full_name,
-        customer_phone=payload.phone,
     )
 
 
@@ -334,32 +314,6 @@ def wholesaler_statistics(
     }
 
 
-@router.get("/admin", response_model=list[OrderDetailOut])
-def get_all_orders_admin(
-    skip: int = Query(0, ge=0),
-    before_id: int | None = Query(None, gt=0),
-    limit: int = Query(50, ge=1, le=200),
-    include_archived: bool = False,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    if current_user.role not in ADMIN_ROLES:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="Admin access required"
-        )
-
-    query = select(Order).options(
-        selectinload(Order.items).selectinload(OrderItem.product)
-    )
-    if not include_archived:
-        query = query.where(Order.is_archived.is_(False))
-    if before_id is not None:
-        query = query.where(Order.id < before_id)
-    return db.scalars(
-        query.order_by(Order.id.desc()).offset(skip).limit(limit)
-    ).all()
-
-
 # =========================================================
 # UPDATE ORDER STATUS
 # =========================================================
@@ -389,14 +343,10 @@ def update_order_status(
         if not order:
             raise HTTPException(status_code=404, detail="Order not found")
 
-        is_admin = user.role in ADMIN_ROLES
-
         is_wholesaler_owner = (
             user.role == UserRole.WHOLESALER
             and user.id == order.wholesaler_id
         )
-
-        is_manager = is_admin or is_wholesaler_owner
 
         is_buyer = (
             order.buyer_id is not None
@@ -404,14 +354,14 @@ def update_order_status(
             and user.role == UserRole.CLIENT
         )
 
-        if not is_manager and not is_buyer:
+        if not is_wholesaler_owner and not is_buyer:
             raise HTTPException(status_code=403, detail="You cannot update this order")
 
         current_status = order.status
         new_status = payload.status
 
         # The buyer may only cancel an order that is still pending.
-        if not is_manager and not (
+        if not is_wholesaler_owner and not (
             current_status == OrderStatus.PENDING
             and new_status == OrderStatus.CANCELLED
         ):
@@ -467,25 +417,21 @@ def get_order_detail(
     order = db.scalar(
         select(Order)
         .options(selectinload(Order.items).selectinload(OrderItem.product))
-        .where(Order.id == order_id)
+        .where(Order.id == order_id, Order.is_archived.is_(False))
     )
     if not order:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
 
-    if order.is_archived and current_user.role not in ADMIN_ROLES:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
-
     allowed = (
-    current_user.role in ADMIN_ROLES
-    or (
-        current_user.role == UserRole.CLIENT
-        and order.buyer_id == current_user.id
+        (
+            current_user.role == UserRole.CLIENT
+            and order.buyer_id == current_user.id
+        )
+        or (
+            current_user.role == UserRole.WHOLESALER
+            and order.wholesaler_id == current_user.id
+        )
     )
-    or (
-        current_user.role == UserRole.WHOLESALER
-        and order.wholesaler_id == current_user.id
-    )
-)
     if not allowed:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

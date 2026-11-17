@@ -6,7 +6,6 @@ Revises: 6b8f1c2a9d47
 
 from typing import Sequence, Union
 
-import sqlalchemy as sa
 from alembic import op
 
 
@@ -17,14 +16,9 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    op.add_column(
-        "orders",
-        sa.Column(
-            "is_archived",
-            sa.Boolean(),
-            server_default=sa.false(),
-            nullable=False,
-        ),
+    op.execute(
+        "ALTER TABLE orders ADD COLUMN IF NOT EXISTS "
+        "is_archived BOOLEAN NOT NULL DEFAULT FALSE"
     )
 
 

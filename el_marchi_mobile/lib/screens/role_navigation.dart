@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import 'account_page.dart';
-import 'admin_orders_page.dart';
-import 'admin_users_page.dart';
 import 'wholesaler_stats_page.dart';
 import 'wholesaler_products_page.dart';
 import 'wholesaler_orders_page.dart';
@@ -47,33 +45,6 @@ List<NavItem> navItemsForRole(
           AccountPage(onSignedOut: onSignedOut),
         ),
       ];
-    case 'admin':
-    case 'super_admin':
-      return [
-        NavItem(
-          localizations?.users ?? 'Utilisateurs',
-          Icons.people_outline,
-          const AdminUsersPage(),
-        ),
-        NavItem(
-          localizations?.adminOrders ?? 'Commandes',
-          Icons.receipt_long,
-          const AdminOrdersPage(),
-        ),
-        NavItem(
-          localizations?.statistics ?? 'Statistiques',
-          Icons.bar_chart,
-          _ComingSoonPage(
-            title: localizations?.statistics ?? 'Statistiques',
-            message: localizations?.comingSoon ?? 'À développer',
-          ),
-        ),
-        NavItem(
-          localizations?.myProfile ?? 'Mon profil',
-          Icons.person_outline,
-          AccountPage(onSignedOut: onSignedOut),
-        ),
-      ];
     default:
       throw ArgumentError.value(role, 'role', 'Unsupported navigation role');
   }
@@ -99,7 +70,6 @@ class _MainShellState extends State<MainShell> {
     final role = widget.role.trim().toLowerCase();
     return switch (role) {
       'grossiste' => 'wholesaler',
-      'super_admin' => 'admin',
       _ => role,
     };
   }
@@ -123,9 +93,7 @@ class _MainShellState extends State<MainShell> {
           : userRole;
       if (normalizedUserRole != _normalizedRole) {
         throw Exception(
-          _normalizedRole == 'admin'
-              ? _strings.adminOnly
-              : _strings.wholesalerOnly,
+          _strings.wholesalerOnly,
         );
       }
 
@@ -181,21 +149,6 @@ class _MainShellState extends State<MainShell> {
             )
             .toList(),
       ),
-    );
-  }
-}
-
-class _ComingSoonPage extends StatelessWidget {
-  final String title;
-  final String message;
-
-  const _ComingSoonPage({required this.title, this.message = 'À développer'});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: Center(child: Text('$title - $message')),
     );
   }
 }

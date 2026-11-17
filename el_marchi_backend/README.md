@@ -41,33 +41,31 @@ again after the persistent disk is configured.
 Deleting an account anonymizes the user and archives their orders rather than
 removing order records. Personal customer contact and delivery details are
 cleared. Stock reserved by unfinished orders is restored, and a deleted
-wholesaler's products are deactivated. Administrators can include archived
-orders with `GET /api/v1/orders/admin?include_archived=true`.
+wholesaler's products are deactivated. Archived orders are not available in
+the app.
 
 ## First API workflow
 1. Register a client or wholesaler: `POST /api/v1/auth/register` with `full_name`, `phone`, `password`, and role `CLIENT` or `WHOLESALER`. Email is optional.
-2. Client accounts are active immediately. Wholesaler accounts remain pending until an administrator approves them.
+2. Client and wholesaler accounts are active immediately.
 3. Login: `POST /api/v1/auth/login` using form fields `username` (phone number) and `password`.
 4. Copy the bearer token into Swagger's Authorize dialog.
-5. Administrators review pending wholesalers at `GET /api/v1/auth/admin/wholesalers/pending` and approve them at `PATCH /api/v1/auth/admin/wholesalers/{user_id}/approve`.
-6. Approved wholesalers create products: `POST /api/v1/products`.
-7. Clients browse: `GET /api/v1/products`.
-8. Clients place orders: `POST /api/v1/orders`.
-9. Users can record market price observations: `POST /api/v1/prices`.
+5. Wholesalers create products: `POST /api/v1/products`.
+6. Clients browse: `GET /api/v1/products`.
+7. Clients place orders: `POST /api/v1/orders` (login required).
+8. Users can record market price observations: `POST /api/v1/prices`.
 
 ## Main endpoints
 - `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `GET /api/v1/auth/me`
-- `GET /api/v1/auth/admin/wholesalers/pending`, `PATCH /api/v1/auth/admin/wholesalers/{user_id}/approve`
 - `GET/POST /api/v1/products`
 - `POST /api/v1/orders`, `GET /api/v1/orders/mine`, `PATCH /api/v1/orders/{id}/status`
 - `GET /api/v1/orders/wholesaler/statistics` (server-side aggregate)
 - `POST /api/v1/prices`, `GET /api/v1/prices`, `GET /api/v1/prices/summary`
 - `POST /api/v1/assistant/chat` (placeholder; no external AI provider is connected yet)
 
-Product, order, and pending-wholesaler lists accept `limit` and `before_id` for
-keyset pagination. The mobile app loads later pages as the user scrolls. Product
-name and city search use PostgreSQL trigram indexes; short searches use indexed
-prefix matching.
+Product and order lists accept `limit` and `before_id` for keyset pagination.
+The mobile app loads later pages as the user scrolls. Product name and city
+search use PostgreSQL trigram indexes; short searches use indexed prefix
+matching.
 
 ## Database tables
 `users`, `products`, `orders`, `order_items`, `price_observations`.

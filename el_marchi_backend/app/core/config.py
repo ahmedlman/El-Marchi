@@ -15,9 +15,6 @@ class Settings(BaseSettings):
     jwt_secret: str
     jwt_algorithm: str = "HS256"
     access_token_minutes: int = 1440
-    # firebase_project_id is used to verify the Firebase ID token in the backend.
-    firebase_project_id: str = "el-marchi-a182c"
-    firebase_service_account_json_base64: str | None = None
     uploads_dir: Path = Path(__file__).resolve().parents[1] / "uploads"
 
     # In .env use JSON:  CORS_ORIGINS=["http://localhost:3000"]

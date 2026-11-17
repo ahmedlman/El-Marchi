@@ -39,18 +39,8 @@ void main() {
     ]);
   });
 
-  test('admin navigation has the expected destinations', () {
-    final items = navItemsForRole('admin');
-
-    expect(items.map((item) => item.label).toList(), [
-      'Utilisateurs',
-      'Commandes',
-      'Statistiques',
-      'Mon profil',
-    ]);
-  });
-
   test('unsupported roles are rejected', () {
     expect(() => navItemsForRole('unknown'), throwsArgumentError);
+    expect(() => navItemsForRole('admin'), throwsArgumentError);
   });
 }

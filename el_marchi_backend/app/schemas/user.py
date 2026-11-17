@@ -82,9 +82,6 @@ class UserOut(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
-class FirebaseLoginIn(BaseModel):
-    id_token: str = Field(min_length=1)
-
 class TokenOut(BaseModel):
     access_token: str
     token_type: str = "bearer"
@@ -127,5 +124,4 @@ class UserUpdateIn(BaseModel):
 
 
 class DeleteAccountIn(BaseModel):
-    # Required for email/password accounts; Google-only accounts may omit it.
     password: str | None = None

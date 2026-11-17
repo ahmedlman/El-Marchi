@@ -229,11 +229,7 @@ def _get_manageable_product(
     user: User,
     verb: str,
 ) -> Product:
-    if user.role not in (
-        UserRole.WHOLESALER,
-        UserRole.ADMIN,
-        UserRole.SUPER_ADMIN,
-    ):
+    if user.role != UserRole.WHOLESALER:
         raise HTTPException(status_code=403, detail="Not authorized")
 
     product = (
@@ -246,7 +242,7 @@ def _get_manageable_product(
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
 
-    if user.role == UserRole.WHOLESALER and product.wholesaler_id != user.id:
+    if product.wholesaler_id != user.id:
         raise HTTPException(
             status_code=403,
             detail=f"You can only {verb} your own products",

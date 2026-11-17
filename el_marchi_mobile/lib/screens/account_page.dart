@@ -113,14 +113,12 @@ class _AccountPageState extends State<AccountPage> {
         } else {
           final role = user['role']?.toString().toLowerCase();
           if (role == 'wholesaler' ||
-              role == 'grossiste' ||
-              role == 'admin' ||
-              role == 'super_admin') {
+              role == 'grossiste') {
             navigateByRole(role!);
           }
         }
       } else {
-        final registeredUser = await AuthService.register(
+        await AuthService.register(
           fullName: fullNameController.text.trim(),
           phone: phoneController.text.trim(),
           password: passwordController.text,
@@ -129,9 +127,6 @@ class _AccountPageState extends State<AccountPage> {
 
         if (!mounted) return;
 
-        final waitingForApproval =
-            registeredUser['role']?.toString().toUpperCase() == 'WHOLESALER' &&
-            registeredUser['is_active'] != true;
         setState(() {
           isLogin = true;
           selectedRegistrationRole = 'CLIENT';
@@ -142,11 +137,7 @@ class _AccountPageState extends State<AccountPage> {
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              waitingForApproval
-                  ? l10n.wholesalerApprovalPending
-                  : l10n.accountCreated,
-            ),
+            content: Text(l10n.accountCreated),
           ),
         );
       }
@@ -155,9 +146,7 @@ class _AccountPageState extends State<AccountPage> {
 
       setState(() {
         final message = e.toString().replaceFirst('Exception: ', '');
-        errorMessage = message == 'wholesaler_pending_approval'
-            ? l10n.wholesalerApprovalPending
-            : message;
+        errorMessage = message;
       });
     } finally {
       if (mounted) {
@@ -170,8 +159,6 @@ class _AccountPageState extends State<AccountPage> {
 
   void navigateByRole(String role) {
     switch (role.toLowerCase()) {
-      case 'admin':
-      case 'super_admin':
       case 'wholesaler':
       case 'grossiste':
         Navigator.push(
@@ -216,8 +203,6 @@ class _AccountPageState extends State<AccountPage> {
 
   String roleLabel(String role) {
     switch (role.toLowerCase()) {
-      case 'admin':
-        return l10n.admin;
       case 'wholesaler':
       case 'grossiste':
         return l10n.wholesaler;
@@ -576,15 +561,6 @@ class _AccountPageState extends State<AccountPage> {
 
           const SizedBox(height: 30),
 
-          if (role.toLowerCase() == 'admin')
-            ListTile(
-              leading: const Icon(Icons.dashboard, color: green),
-              title: Text(strings.admin),
-              subtitle: Text(strings.adminDashboard),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-              onTap: () => navigateByRole(role),
-            ),
-
           if (role.toLowerCase() == 'wholesaler' ||
               role.toLowerCase() == 'grossiste')
             ListTile(
@@ -604,16 +580,15 @@ class _AccountPageState extends State<AccountPage> {
             onTap: openEditProfile,
           ),
 
-          if (role.toUpperCase() != 'SUPER_ADMIN')
-            ListTile(
-              leading: const Icon(Icons.delete_outline, color: Colors.red),
-              title: Text(
-                strings.deleteMyAccount,
-                style: TextStyle(color: Colors.red),
-              ),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-              onTap: confirmDeleteAccount,
+          ListTile(
+            leading: const Icon(Icons.delete_outline, color: Colors.red),
+            title: Text(
+              strings.deleteMyAccount,
+              style: TextStyle(color: Colors.red),
             ),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: confirmDeleteAccount,
+          ),
 
           const SizedBox(height: 20),
 

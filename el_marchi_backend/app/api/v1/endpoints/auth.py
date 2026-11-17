@@ -1,14 +1,14 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+import logging
+import secrets
+from decimal import Decimal
+
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
-import secrets
-from decimal import Decimal
 
-from firebase_admin import auth as firebase_auth
-from firebase_admin.exceptions import FirebaseError
-from app.api.deps import get_current_user, require_roles
+from app.api.deps import get_current_user
 from app.core.security import (
     DUMMY_HASH,
     create_access_token,
@@ -16,21 +16,20 @@ from app.core.security import (
     verify_password,
 )
 from app.db.session import get_db
-from app.models.user import User, UserRole
+from app.models.user import User
 from app.models.order import Order, OrderStatus
 from app.models.product import Product
 from app.schemas.user import (
     DeleteAccountIn,
-    FirebaseLoginIn,
-    UserUpdateIn,
     RegisterIn,
     TokenOut,
     UserOut,
+    UserUpdateIn,
     normalize_phone,
 )
 
 router = APIRouter()
-ADMIN_ROLES = (UserRole.ADMIN, UserRole.SUPER_ADMIN)
+logger = logging.getLogger(__name__)
 
 
 @router.post("/register", response_model=UserOut, status_code=201)
@@ -49,7 +48,7 @@ def register(payload: RegisterIn, db: Session = Depends(get_db)):
         phone=payload.phone,
         password_hash=hash_password(payload.password),
         role=payload.role,
-        is_active=payload.role == UserRole.CLIENT,
+        is_active=True,
         preferred_language=payload.preferred_language,
     )
 
@@ -59,57 +58,17 @@ def register(payload: RegisterIn, db: Session = Depends(get_db)):
         db.refresh(user)
     except IntegrityError:
         db.rollback()
+        if payload.email and db.query(User).filter(
+            func.lower(User.email) == payload.email
+        ).first():
+            raise HTTPException(status_code=409, detail="Email already registered")
+        if db.query(User).filter(User.phone == payload.phone).first():
+            raise HTTPException(status_code=409, detail="Phone already registered")
+        logger.exception("User registration failed due to a database integrity error")
         raise HTTPException(
-            status_code=409, detail="Email or phone already registered"
+            status_code=500,
+            detail="Registration could not be completed. Please try again.",
         )
-
-    return user
-
-
-@router.get(
-    "/admin/wholesalers/pending",
-    response_model=list[UserOut],
-)
-def pending_wholesalers(
-    before_id: int | None = Query(None, gt=0),
-    limit: int = Query(50, ge=1, le=100),
-    db: Session = Depends(get_db),
-    _: User = Depends(require_roles(*ADMIN_ROLES)),
-):
-    query = (
-        db.query(User)
-        .filter(
-            User.role == UserRole.WHOLESALER,
-            User.is_active.is_(False),
-        )
-    )
-    if before_id is not None:
-        query = query.filter(User.id < before_id)
-    return query.order_by(User.id.desc()).limit(limit).all()
-
-
-@router.patch(
-    "/admin/wholesalers/{user_id}/approve",
-    response_model=UserOut,
-)
-def approve_wholesaler(
-    user_id: int,
-    db: Session = Depends(get_db),
-    _: User = Depends(require_roles(*ADMIN_ROLES)),
-):
-    user = (
-        db.query(User)
-        .filter(User.id == user_id, User.role == UserRole.WHOLESALER)
-        .with_for_update()
-        .first()
-    )
-    if user is None:
-        raise HTTPException(status_code=404, detail="Wholesaler not found")
-
-    if not user.is_active:
-        user.is_active = True
-        db.commit()
-        db.refresh(user)
 
     return user
 
@@ -137,103 +96,8 @@ def login(
     if not user or not password_ok:
         raise HTTPException(status_code=401, detail="Incorrect phone number or password")
 
-    if not user.is_active and user.role == UserRole.WHOLESALER:
-        raise HTTPException(
-            status_code=403,
-            detail="wholesaler_pending_approval",
-        )
-
     if not user.is_active:
         raise HTTPException(status_code=403, detail="Account is disabled")
-
-    return {
-        "access_token": create_access_token(str(user.id)),
-        "token_type": "bearer",
-    }
-
-@router.post("/firebase", response_model=TokenOut)
-def firebase_login(
-    payload: FirebaseLoginIn,
-    db: Session = Depends(get_db),
-):
-    try:
-        decoded_token = firebase_auth.verify_id_token(
-            payload.id_token,
-            check_revoked=True,
-        )
-    except (ValueError, FirebaseError):
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid or expired Firebase token",
-        )
-
-    # Accept Google sign-in only.
-    firebase_claims = decoded_token.get("firebase", {})
-    if firebase_claims.get("sign_in_provider") != "google.com":
-        raise HTTPException(status_code=401, detail="Google sign-in required")
-
-    if not decoded_token.get("email_verified"):
-        raise HTTPException(status_code=403, detail="Email is not verified")
-
-    firebase_uid = decoded_token.get("uid")
-    email = decoded_token.get("email")
-
-    if not firebase_uid or not email:
-        raise HTTPException(status_code=401, detail="Incomplete Firebase account")
-
-    email = email.strip().lower()
-
-    # First, look up the Firebase UID.
-    user = db.query(User).filter(
-        User.firebase_uid == firebase_uid
-    ).first()
-
-    if user:
-        if not user.is_active:
-            raise HTTPException(status_code=403, detail="Account is disabled")
-
-    else:
-        # Link an existing account only when its email matches
-        # the verified Google email. Preserve its existing role.
-        user = db.query(User).filter(
-            func.lower(User.email) == email
-        ).first()
-
-        if user:
-            if not user.is_active:
-                raise HTTPException(status_code=403, detail="Account is disabled")
-
-            if user.firebase_uid and user.firebase_uid != firebase_uid:
-                raise HTTPException(
-                    status_code=409,
-                    detail="This account is linked to another Google account",
-                )
-
-            user.firebase_uid = firebase_uid
-
-        else:
-            full_name = (decoded_token.get("name") or "Google User").strip()
-            full_name = full_name[:120]
-
-            user = User(
-                full_name=full_name,
-                email=email,
-                firebase_uid=firebase_uid,
-                password_hash=hash_password(secrets.token_urlsafe(32)),
-                role=UserRole.CLIENT,
-                preferred_language="ar",
-            )
-            db.add(user)
-
-        try:
-            db.commit()
-            db.refresh(user)
-        except IntegrityError:
-            db.rollback()
-            raise HTTPException(
-                status_code=409,
-                detail="Account already exists or is linked",
-            )
 
     return {
         "access_token": create_access_token(str(user.id)),
@@ -288,14 +152,10 @@ def delete_me(
     current_user: User = Depends(get_current_user),
 ):
     """Anonymize the account, archive its orders, and restore reserved stock."""
-    if current_user.role == UserRole.SUPER_ADMIN:
-        raise HTTPException(status_code=403, detail="Super admin cannot be deleted here")
-
-    if not current_user.firebase_uid:
-        if not payload.password or not verify_password(
-            payload.password, current_user.password_hash
-        ):
-            raise HTTPException(status_code=403, detail="Password is incorrect")
+    if not payload.password or not verify_password(
+        payload.password, current_user.password_hash
+    ):
+        raise HTTPException(status_code=403, detail="Password is incorrect")
 
     orders = (
         db.query(Order)

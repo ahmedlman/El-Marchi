@@ -48,7 +48,7 @@ class Order(Base):
     delivery_city: Mapped[str] = mapped_column(String(100), nullable=False)
     delivery_address: Mapped[str | None] = mapped_column(Text, nullable=True)
 
-    # Optional for registered clients, required for guests (see schemas).
+    # Optional delivery coordinates for registered clients.
     delivery_latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     delivery_longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
 

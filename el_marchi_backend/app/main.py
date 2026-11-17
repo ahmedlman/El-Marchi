@@ -1,8 +1,5 @@
-from contextlib import asynccontextmanager
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.core.firebase import initialize_firebase
 from app.core.storage import UPLOADS_DIR
 
 import app.models  # noqa: F401  (registers every table on Base.metadata)
@@ -12,17 +9,10 @@ from fastapi.staticfiles import StaticFiles
 
 API_VERSION = "1.0.0"
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    initialize_firebase()
-    yield
-
-
 app = FastAPI(
     title=settings.app_name,
     version=API_VERSION,
     description="Wholesale marketplace API for El Marchi.",
-    lifespan=lifespan,
 )
 app.mount(
     "/uploads",

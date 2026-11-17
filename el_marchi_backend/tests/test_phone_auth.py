@@ -7,6 +7,7 @@ from unittest.mock import Mock, patch
 from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy import create_engine
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
 from app.api.v1.endpoints import auth, orders, products
@@ -39,7 +40,7 @@ class PhoneAuthTests(unittest.TestCase):
                 full_name="Test Admin",
                 phone="20123456",
                 password="secure-password",
-                role=UserRole.ADMIN,
+                role="ADMIN",
             )
 
     def test_order_item_accepts_fractional_kilogram_quantity(self):
@@ -48,7 +49,7 @@ class PhoneAuthTests(unittest.TestCase):
             3.5,
         )
 
-    def test_wholesaler_registration_waits_for_approval(self):
+    def test_wholesaler_registration_is_active_immediately(self):
         payload = RegisterIn(
             full_name="Test Wholesaler",
             phone="20123456",
@@ -64,55 +65,42 @@ class PhoneAuthTests(unittest.TestCase):
         created_user = db.add.call_args.args[0]
         self.assertIs(result, created_user)
         self.assertEqual(created_user.role, UserRole.WHOLESALER)
-        self.assertFalse(created_user.is_active)
+        self.assertTrue(created_user.is_active)
         db.commit.assert_called_once()
 
-    def test_pending_wholesaler_cannot_log_in(self):
-        user = SimpleNamespace(
-            id=42,
-            phone="+21620123456",
-            password_hash="stored-hash",
-            role=UserRole.WHOLESALER,
-            is_active=False,
-        )
-        query = Mock()
-        query.filter.return_value.first.return_value = user
+    def test_registration_integrity_error_is_not_misreported_as_duplicate(self):
         db = Mock()
-        db.query.return_value = query
+        db.query.return_value.filter.return_value.first.return_value = None
+        db.commit.side_effect = IntegrityError("insert", {}, RuntimeError("schema"))
 
-        with patch.object(auth, "verify_password", return_value=True):
-            with self.assertRaises(HTTPException) as error:
-                auth.login(
-                    SimpleNamespace(username="20 123 456", password="secret"),
-                    db,
-                )
+        with self.assertLogs(auth.logger, level="ERROR"):
+            with patch.object(auth, "hash_password", return_value="hashed-password"):
+                with self.assertRaises(HTTPException) as error:
+                    auth.register(
+                        RegisterIn(
+                            full_name="Test Client",
+                            phone="20123456",
+                            password="secure-password",
+                        ),
+                        db,
+                    )
 
-        self.assertEqual(error.exception.status_code, 403)
+        self.assertEqual(error.exception.status_code, 500)
         self.assertEqual(
             error.exception.detail,
-            "wholesaler_pending_approval",
+            "Registration could not be completed. Please try again.",
         )
+        db.rollback.assert_called_once()
 
-    def test_admin_can_approve_wholesaler(self):
-        user = SimpleNamespace(
-            id=7,
-            role=UserRole.WHOLESALER,
-            is_active=False,
-        )
-        query = Mock()
-        query.filter.return_value.with_for_update.return_value.first.return_value = user
-        db = Mock()
-        db.query.return_value = query
+    def test_guest_admin_and_firebase_routes_are_removed(self):
+        auth_paths = {route.path for route in auth.router.routes}
+        order_paths = {route.path for route in orders.router.routes}
 
-        result = auth.approve_wholesaler(
-            user_id=7,
-            db=db,
-            _=SimpleNamespace(role=UserRole.ADMIN),
-        )
-
-        self.assertIs(result, user)
-        self.assertTrue(user.is_active)
-        db.commit.assert_called_once()
+        self.assertNotIn("/firebase", auth_paths)
+        self.assertNotIn("/admin/wholesalers/pending", auth_paths)
+        self.assertNotIn("/admin/wholesalers/{user_id}/approve", auth_paths)
+        self.assertNotIn("/guest", order_paths)
+        self.assertNotIn("/admin", order_paths)
 
     def test_login_uses_normalized_phone(self):
         user = SimpleNamespace(

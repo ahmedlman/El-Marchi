@@ -7,8 +7,6 @@ from app.db.base import Base
 
 
 class UserRole(str, enum.Enum):
-    SUPER_ADMIN = "SUPER_ADMIN"
-    ADMIN = "ADMIN"
     WHOLESALER = "WHOLESALER"
     CLIENT = "CLIENT"
 
