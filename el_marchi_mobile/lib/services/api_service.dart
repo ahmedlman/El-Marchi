@@ -11,6 +11,13 @@ import '../api_config.dart';
 import '../models/product.dart';
 import 'auth_service.dart';
 
+class ProductImageUploadException implements Exception {
+  const ProductImageUploadException({required this.statusCode, this.detail});
+
+  final int statusCode;
+  final String? detail;
+}
+
 class ApiService {
   static const String baseUrl = ApiConfig.baseUrl;
   static const int productPageSize = 20;
@@ -331,14 +338,26 @@ class ApiService {
 
     final response = await http.Response.fromStream(streamedResponse);
 
-    final data = jsonDecode(response.body);
-
-    if (response.statusCode == 200) {
-      return data['image_url'].toString();
+    dynamic data;
+    try {
+      data = jsonDecode(response.body);
+    } on FormatException {
+      data = null;
     }
 
-    throw Exception(
-      data is Map ? data['detail']?.toString() ?? response.body : response.body,
+    if (response.statusCode == 200) {
+      final imageUrl = data is Map ? data['image_url'] : null;
+      if (imageUrl is String && imageUrl.isNotEmpty) {
+        return imageUrl;
+      }
+
+      throw const FormatException('Invalid image upload response');
+    }
+
+    final detail = data is Map ? data['detail']?.toString() : null;
+    throw ProductImageUploadException(
+      statusCode: response.statusCode,
+      detail: detail == 'Internal Server Error' ? null : detail,
     );
   }
 

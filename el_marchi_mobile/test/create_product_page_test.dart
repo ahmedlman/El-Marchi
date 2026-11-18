@@ -15,23 +15,39 @@ Widget testApp(Widget home) => MaterialApp(
 );
 
 void main() {
-  test('saves product details when image upload fails', () async {
+  test('does not save product details when image upload fails', () async {
     var productSaved = false;
-    String? savedImageUrl = 'unexpected';
 
-    final result = await saveProductWithOptionalImage(
-      image: File('product.jpg'),
-      uploadImage: (_) async => throw Exception('persistent storage missing'),
-      saveProduct: (imageUrl) async {
-        productSaved = true;
-        savedImageUrl = imageUrl;
-      },
+    await expectLater(
+      saveProductWithOptionalImage(
+        image: File('product.jpg'),
+        uploadImage: (_) async => throw Exception('image upload failed'),
+        saveProduct: (_) async {
+          productSaved = true;
+        },
+      ),
+      throwsA(isA<Exception>()),
     );
 
-    expect(productSaved, isTrue);
-    expect(savedImageUrl, isNull);
-    expect(result.imageUploadError, 'persistent storage missing');
+    expect(productSaved, isFalse);
   });
+
+  test(
+    'saves product without changing its image when no new photo is chosen',
+    () async {
+      String? savedImageUrl = 'unexpected';
+
+      await saveProductWithOptionalImage(
+        image: null,
+        uploadImage: (_) async => fail('Image upload should not be called'),
+        saveProduct: (imageUrl) async {
+          savedImageUrl = imageUrl;
+        },
+      );
+
+      expect(savedImageUrl, isNull);
+    },
+  );
 
   testWidgets('add action opens the product form', (tester) async {
     await tester.pumpWidget(testApp(const WholesalerProductsPage()));
@@ -99,5 +115,27 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Saisissez un nombre valide'), findsNWidgets(2));
+  });
+
+  testWidgets('a new product requires a photo before saving', (tester) async {
+    await tester.pumpWidget(testApp(const CreateProductPage()));
+
+    await tester.dragUntilVisible(
+      find.text('Enregistrer'),
+      find.byType(ListView),
+      const Offset(0, -300),
+    );
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pump();
+    await tester.dragUntilVisible(
+      find.text('Ajoutez une photo avant de créer ce produit.'),
+      find.byType(ListView),
+      const Offset(0, -200),
+    );
+
+    expect(
+      find.text('Ajoutez une photo avant de créer ce produit.'),
+      findsOneWidget,
+    );
   });
 }

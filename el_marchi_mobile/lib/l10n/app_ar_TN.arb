@@ -32,7 +32,15 @@
   "refresh": "تحديث",
   "editProduct": "بدّل السلعة",
   "productAdded": "زدنا السلعة بنجاح",
-  "productSavedWithoutImage": "تسجّلت السلعة، أما ما نجموش نرفعو التصويرة. يلزم إعداد التخزين الدائم في Render باش تزيد الصور.",
+  "productImageRequired": "زيد تصويرة قبل ما تعمل السلعة.",
+  "productImageUploadFailed": "ما نجموش نرفعو التصويرة (HTTP {statusCode}). عاود حاول.",
+  "@productImageUploadFailed": {
+    "placeholders": {
+      "statusCode": {
+        "type": "int"
+      }
+    }
+  },
   "productUpdated": "بدّلنا السلعة بنجاح",
   "noWholesalerProducts": "ما عندك حتى سلعة توّة",
   "stockLabel": "المخزون",

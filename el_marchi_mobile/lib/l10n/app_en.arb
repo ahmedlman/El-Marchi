@@ -33,7 +33,15 @@
   "refresh": "Refresh",
   "editProduct": "Edit product",
   "productAdded": "Product added successfully",
-  "productSavedWithoutImage": "Product saved, but its photo could not be uploaded. Configure Render persistent storage to add product photos.",
+  "productImageRequired": "Add a photo before creating this product.",
+  "productImageUploadFailed": "Photo upload failed (HTTP {statusCode}). Please try again.",
+  "@productImageUploadFailed": {
+    "placeholders": {
+      "statusCode": {
+        "type": "int"
+      }
+    }
+  },
   "productUpdated": "Product updated successfully",
   "noWholesalerProducts": "You have no products yet",
   "stockLabel": "Stock",

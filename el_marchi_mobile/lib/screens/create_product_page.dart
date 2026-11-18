@@ -8,29 +8,13 @@ import '../l10n/app_localizations.dart';
 import '../models/product.dart';
 import '../services/api_service.dart';
 
-class ProductSaveResult {
-  final String? imageUploadError;
-
-  const ProductSaveResult({this.imageUploadError});
-}
-
-Future<ProductSaveResult> saveProductWithOptionalImage({
+Future<void> saveProductWithOptionalImage({
   required File? image,
   required Future<String> Function(File) uploadImage,
   required Future<void> Function(String? imageUrl) saveProduct,
 }) async {
-  String? imageUrl;
-  String? imageUploadError;
-  if (image != null) {
-    try {
-      imageUrl = await uploadImage(image);
-    } catch (error) {
-      imageUploadError = error.toString().replaceFirst('Exception: ', '');
-    }
-  }
-
+  final imageUrl = image == null ? null : await uploadImage(image);
   await saveProduct(imageUrl);
-  return ProductSaveResult(imageUploadError: imageUploadError);
 }
 
 class CreateProductPage extends StatefulWidget {
@@ -55,6 +39,7 @@ class _CreateProductPageState extends State<CreateProductPage> {
   File? _image;
   bool _isSaving = false;
   String? _errorMessage;
+  String? _imageRequiredError;
 
   AppLocalizations get l10n => AppLocalizations.of(context)!;
 
@@ -90,7 +75,10 @@ class _CreateProductPageState extends State<CreateProductPage> {
         imageQuality: 85,
       );
       if (image != null && mounted) {
-        setState(() => _image = File(image.path));
+        setState(() {
+          _image = File(image.path);
+          _imageRequiredError = null;
+        });
       }
     } catch (e) {
       if (!mounted) return;
@@ -122,7 +110,14 @@ class _CreateProductPageState extends State<CreateProductPage> {
   }
 
   Future<void> _saveProduct() async {
-    if (!_formKey.currentState!.validate()) return;
+    final formIsValid = _formKey.currentState!.validate();
+    final imageIsMissing = widget.product == null && _image == null;
+    if (imageIsMissing) {
+      setState(() {
+        _imageRequiredError = l10n.productImageRequired;
+      });
+    }
+    if (!formIsValid || imageIsMissing) return;
 
     setState(() {
       _isSaving = true;
@@ -143,7 +138,7 @@ class _CreateProductPageState extends State<CreateProductPage> {
           ? null
           : _descriptionController.text.trim();
 
-      final result = await saveProductWithOptionalImage(
+      await saveProductWithOptionalImage(
         image: _image,
         uploadImage: ApiService.uploadProductImage,
         saveProduct: (imageUrl) async {
@@ -175,11 +170,14 @@ class _CreateProductPageState extends State<CreateProductPage> {
       );
 
       if (!mounted) return;
-      Navigator.pop(context, result);
+      Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = e.toString().replaceFirst('Exception: ', '');
+        _errorMessage = e is ProductImageUploadException
+            ? '${l10n.productImageUploadFailed(e.statusCode)}'
+                  '${e.detail == null ? '' : '\n${e.detail}'}'
+            : e.toString().replaceFirst('Exception: ', '');
       });
     } finally {
       if (mounted) {
@@ -309,6 +307,13 @@ class _CreateProductPageState extends State<CreateProductPage> {
               ),
               validator: (value) => _validateRequiredText(value, strings.city),
             ),
+            if (_imageRequiredError != null) ...[
+              const SizedBox(height: 14),
+              Text(
+                _imageRequiredError!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
             if (_errorMessage != null) ...[
               const SizedBox(height: 14),
               Text(

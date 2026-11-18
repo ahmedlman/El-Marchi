@@ -105,7 +105,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get productAdded => 'Produit ajouté avec succès';
 
   @override
-  String get productSavedWithoutImage => 'Produit enregistré, mais sa photo n’a pas pu être téléversée. Configurez le stockage persistant Render pour ajouter des photos.';
+  String get productImageRequired => 'Ajoutez une photo avant de créer ce produit.';
+
+  @override
+  String productImageUploadFailed(int statusCode) {
+    return 'Échec de l’envoi de la photo (HTTP $statusCode). Réessayez.';
+  }
 
   @override
   String get productUpdated => 'Produit modifié avec succès';

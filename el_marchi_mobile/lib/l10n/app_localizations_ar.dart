@@ -105,7 +105,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get productAdded => 'تمت إضافة المنتج بنجاح';
 
   @override
-  String get productSavedWithoutImage => 'تم حفظ المنتج، لكن تعذّر رفع صورته. أعد إعداد التخزين الدائم في Render لإضافة الصور.';
+  String get productImageRequired => 'أضف صورة قبل إنشاء هذا المنتج.';
+
+  @override
+  String productImageUploadFailed(int statusCode) {
+    return 'فشل رفع الصورة (HTTP $statusCode). حاول مرة أخرى.';
+  }
 
   @override
   String get productUpdated => 'تم تعديل المنتج بنجاح';
@@ -774,7 +779,12 @@ class AppLocalizationsArTn extends AppLocalizationsAr {
   String get productAdded => 'زدنا السلعة بنجاح';
 
   @override
-  String get productSavedWithoutImage => 'تسجّلت السلعة، أما ما نجموش نرفعو التصويرة. يلزم إعداد التخزين الدائم في Render باش تزيد الصور.';
+  String get productImageRequired => 'زيد تصويرة قبل ما تعمل السلعة.';
+
+  @override
+  String productImageUploadFailed(int statusCode) {
+    return 'ما نجموش نرفعو التصويرة (HTTP $statusCode). عاود حاول.';
+  }
 
   @override
   String get productUpdated => 'بدّلنا السلعة بنجاح';
