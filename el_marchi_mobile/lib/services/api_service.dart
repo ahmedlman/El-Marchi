@@ -21,6 +21,40 @@ class ProductImageUploadException implements Exception {
 class ApiService {
   static const String baseUrl = ApiConfig.baseUrl;
   static const int productPageSize = 20;
+  static const int maxImageSize = 5 * 1024 * 1024; // same as API (5 MB)
+
+  /// Same rules as the API: JPG/PNG/WEBP, real magic bytes, max 5 MB.
+  static Future<MediaType> validateProductImage(File file) async {
+    if (await file.length() > maxImageSize) {
+      throw Exception('Image size must not exceed 5 MB');
+    }
+
+    final raf = await file.open();
+    final h = await raf.read(12);
+    await raf.close();
+
+    if (h.length >= 3 && h[0] == 0xFF && h[1] == 0xD8 && h[2] == 0xFF) {
+      return MediaType('image', 'jpeg');
+    }
+    if (h.length >= 8 &&
+        h[0] == 0x89 &&
+        h[1] == 0x50 &&
+        h[2] == 0x4E &&
+        h[3] == 0x47 &&
+        h[4] == 0x0D &&
+        h[5] == 0x0A &&
+        h[6] == 0x1A &&
+        h[7] == 0x0A) {
+      return MediaType('image', 'png');
+    }
+    if (h.length >= 12 &&
+        String.fromCharCodes(h.sublist(0, 4)) == 'RIFF' &&
+        String.fromCharCodes(h.sublist(8, 12)) == 'WEBP') {
+      return MediaType('image', 'webp');
+    }
+
+    throw Exception('Only JPG, PNG and WEBP images are allowed');
+  }
 
   static Future<http.Response> _get(String endpoint) async {
     final uri = Uri.parse('$baseUrl$endpoint');
@@ -310,15 +344,7 @@ class ApiService {
 
     final uri = Uri.parse('$baseUrl/products/upload-image');
 
-    final extension = path.extension(imageFile.path).toLowerCase();
-
-    final mimeType = switch (extension) {
-      '.jpg' || '.jpeg' => MediaType('image', 'jpeg'),
-      '.png' => MediaType('image', 'png'),
-      '.webp' => MediaType('image', 'webp'),
-      _ => throw Exception('Format image non supporté'),
-    };
-
+    final mimeType = await validateProductImage(imageFile);
     final request = http.MultipartRequest('POST', uri);
 
     request.headers['Authorization'] = 'Bearer $token';

@@ -75,15 +75,21 @@ class _CreateProductPageState extends State<CreateProductPage> {
         imageQuality: 85,
       );
       if (image != null && mounted) {
+        final file = File(image.path);
+        await ApiService.validateProductImage(file); // throws if invalid
+        if (!mounted) return;
         setState(() {
-          _image = File(image.path);
+          _image = file;
           _imageRequiredError = null;
+          _errorMessage = null;
         });
       }
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = l10n.selectImageError(e.toString());
+        _errorMessage = l10n.selectImageError(
+          e.toString().replaceFirst('Exception: ', ''),
+        );
       });
     }
   }
